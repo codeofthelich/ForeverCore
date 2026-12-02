@@ -55,6 +55,7 @@
 #include <algorithm>
 #include <array>
 #include <list>
+#include <vector>
 
 namespace
 {
@@ -210,7 +211,64 @@ public:
         void Update(uint32 diff) override
         {
             _encounterTracker.Update(diff);
+
+            if (_leashTimer > diff)
+            {
+                _leashTimer -= diff;
+                return;
+            }
+            _leashTimer = 1000;
+            LeashExteriorTrash();
         }
+
+        // Blizzard, hotfix of 1 December 2026: "Blackmaw and Legashi creatures in the exterior portion" leash at a reasonable
+        // distance. The core gives a dungeon creature no leash at all (Creature::CanCreatureAttack), so they chased a group through the
+        // whole grove. Bonesnout's Ritualists belong to his fight and the hold's inside is not touched. The distance is INFERRED.
+        void LeashExteriorTrash()
+        {
+            std::vector<Creature*> strayed;
+            for (auto const& pair : instance->GetCreatureBySpawnIdStore())
+            {
+                Creature* creature = pair.second;
+                if (!creature->IsAlive() || !creature->IsEngaged() || creature->IsInEvadeMode() || !IsExteriorTrash(creature->GetEntry()))
+                    continue;
+                if (creature->GetHomePosition().GetPositionY() < BmhExteriorMinY)
+                    continue;
+                if (creature->GetExactDist2d(creature->GetHomePosition()) > BmhExteriorLeash)
+                    strayed.push_back(creature);
+            }
+
+            for (Creature* creature : strayed)
+                if (CreatureAI* ai = creature->AI())
+                    ai->EnterEvadeMode(EvadeReason::Boundary);
+        }
+
+        static bool IsExteriorTrash(uint32 entry)
+        {
+            switch (entry)
+            {
+                case 247235:    // Legashi Subjugator
+                case 247237:    // Blackmaw Berserker
+                case 247248:    // Legashi Summoner
+                case 250023:    // Blackmaw Thrall
+                case 250027:    // Blackmaw Headhunter
+                case 255347:    // Legashi Slayer
+                case 255394:    // Blackmaw Champion
+                case 258152:    // Blackmaw Spearfisher
+                case 258508:    // Blackmaw Shaman
+                case 258516:    // Blackmaw Druid
+                case 268864:    // Legashi Plaguebringer
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // the open-air part lies north of the hold's cave: live's spawns leave a gap there (caves below, groves above)
+        static constexpr float BmhExteriorMinY = 3250.0f;
+        static constexpr float BmhExteriorLeash = 100.0f;
+
+        uint32 _leashTimer = 1000;
     };
 
     InstanceScript* GetInstanceScript(InstanceMap* map) const override

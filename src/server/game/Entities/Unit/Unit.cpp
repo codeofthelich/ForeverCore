@@ -7437,6 +7437,43 @@ float Unit::SpellDamageBonusDoneExact(Unit* victim, SpellInfo const* spellProto,
     return std::max(tmpDamage, 0.0f);
 }
 
+// Classic 1.60 (Blizzard, hotfix of 1 December 2026): "Damage done by all outdoor world enemies increased by 20%" and "Damage done by
+// enemies in high-level (50+) dungeons increased by 10%", with the 15 health per point of stamina. Only what a creature of the world does
+// to players and what they control, so fights between NPCs stay as they were. Raids and battlegrounds are unchanged.
+static float GetClassicEnemyDamageMod(Unit const* attacker, Unit const* victim)
+{
+    if (attacker->GetTypeId() != TYPEID_UNIT || attacker->GetCharmerOrOwnerPlayerOrPlayerItself()
+        || !victim->GetCharmerOrOwnerPlayerOrPlayerItself())
+        return 1.0f;
+
+    Map const* map = attacker->FindMap();
+    if (!map)
+        return 1.0f;
+
+    uint32 pct = 0;
+    if (map->IsWorldMap())
+        pct = sWorld->getIntConfig(CONFIG_CLASSIC_ENEMY_DAMAGE_OUTDOOR_PCT);
+    else
+    {
+        switch (map->GetId())
+        {
+            case 229:   // Blackrock Spire
+            case 230:   // Blackrock Depths
+            case 289:   // Scholomance
+            case 329:   // Stratholme
+            case 429:   // Dire Maul
+            case 2974:  // Blackmaw Hold
+            case 3001:  // Shaper's Terrace
+                pct = sWorld->getIntConfig(CONFIG_CLASSIC_ENEMY_DAMAGE_HIGH_DUNGEON_PCT);
+                break;
+            default:
+                break;
+        }
+    }
+
+    return 1.0f + float(pct) / 100.0f;
+}
+
 float Unit::SpellDamagePctDone(Unit* victim, SpellInfo const* spellProto, DamageEffectType damagetype, SpellEffectInfo const& spellEffectInfo) const
 {
     if (!spellProto || !victim || damagetype == DIRECT_DAMAGE)
@@ -7461,6 +7498,8 @@ float Unit::SpellDamagePctDone(Unit* victim, SpellInfo const* spellProto, Damage
     // Pet damage?
     if (GetTypeId() == TYPEID_UNIT && !IsPet())
         DoneTotalMod *= ToCreature()->GetSpellDamageMod(ToCreature()->GetCreatureTemplate()->Classification);
+
+    DoneTotalMod *= GetClassicEnemyDamageMod(this, victim);
 
     // Classic 1.60: a hunter pet's mood (unhappy 75%, content 100%, happy 125%)
     if (Pet const* pet = ToPet())
@@ -8624,6 +8663,8 @@ int32 Unit::MeleeDamageBonusDone(Unit* pVictim, int32 damage, WeaponAttackType a
     // Classic 1.60: a hunter pet's mood (unhappy 75%, content 100%, happy 125%)
     if (Pet const* pet = ToPet())
         DoneTotalMod *= pet->GetHappinessDamageMod();
+
+    DoneTotalMod *= GetClassicEnemyDamageMod(this, pVictim);
 
     SpellSchoolMask schoolMask = spellProto ? spellProto->GetSchoolMask() : damageSchoolMask;
 
