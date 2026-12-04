@@ -1,0 +1,24 @@
+[murloc_bots]
+
+###################################################################################################
+# disco-murloc: test bots (src/modules/MurlocBots). Rename this file to murloc_bots.conf, or put the line
+# in worldserver.conf.
+#
+#    MurlocBots.Account
+#        Description: Battle.net account the bots of .mbot create and .mbot raid live on, apart from yours.
+#                     Created at the first use if it does not exist, with a password nobody knows
+#                     (.bnetaccount set password, to log in on it). Reloaded by .reload config.
+#        Default:     "bots@murlocbots.example"
+
+MurlocBots.Account = "bots@murlocbots.example"
+
+#
+#    MurlocBots.MaxItemLevel
+#        Description: Highest item level the bots of the bot account are dressed with. Below 60 they wear up to rare
+#                     items around their level; at 60 epics too.
+#        Default:     60
+
+MurlocBots.MaxItemLevel = 60
+
+#
+###################################################################################################

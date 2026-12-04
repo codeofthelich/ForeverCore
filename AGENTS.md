@@ -226,8 +226,9 @@ We follow Karrz's layout: one custom folder for SQL (`sql/custom/`) and one for 
 (`src/server/scripts/Custom/`), each with a `murloc` folder of ours next to his. CMake builds every file in
 `src/server/scripts/Custom/` without any change; `AddMurlocScripts()` in `murloc_script_loader.cpp` registers our
 scripts, and Karrz's `custom_script_loader.cpp` calls it (two lines, a protected change). Never add our scripts to his
-`Custom/Classic/` or its loader, and never create a module in `src/modules/`: that is Karrz's system for optional
-modules, not where our code goes.
+`Custom/Classic/` or its loader, and never create a module in `src/modules/` for server content: that is Karrz's system
+for optional modules. The exception is a test tool that must stay out of the live server's binary: a module with a CMake
+option that is off by default (`src/modules/MurlocBots/`).
 
 Engine fixes (a crash, a general rule, a decision the core takes before any script runs) go in the core file
 concerned.

@@ -47,6 +47,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-04 | `feat/test-bots` | feat | own | — | Test bots, proof of concept: module `src/modules/MurlocBots/` (off unless built with `-DBUILD_MURLOC_BOTS=1`) to try dungeons and raids alone: `.mbot create` and `.mbot raid` make, on a separate bot account (`MurlocBots.Account`) and with spells and gear for the chosen level, a group of tank, healer and damage bots that follow, come along on teleports, take a raid formation, hold aggro, heal and attack with simple class spells; nothing in Karrz's files |
 | 2026-12-04 | `docs/scripts-location` | docs | own | — | Our C++ scripts go in `src/server/scripts/Custom/Murloc/` next to Karrz's `Custom/Classic/`, not in a module of `src/modules/`; agents leave their changes uncommitted for the maintainer to review |
 | 2026-12-04 | `fix/dalaran` | fix | own | — | City of Dalaran: tunnel entrance and exit, Fel Ancient's barrier mages and Archmage Modera with gossip, Modera's portal, Shade reveal, landing facings (C++ in Karrz's script, SQL in `sql/custom/world/murloc/`) |
 | 2026-12-04 | `chore/update-tools` | chore | own | — | The `tools/murloc/` scripts read a local GitHub token from `.git/murloc-token` when `GH_TOKEN` is not set; every push to GitHub goes with that token after checking it is `codeofthelich`'s; everything that reaches GitHub goes through the local proxy of git's config (`tools/murloc/gh.sh` for `gh`) |
