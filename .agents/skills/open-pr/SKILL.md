@@ -19,7 +19,8 @@ Before any GitHub access (push, `gh`), ask the maintainer in the conversation an
 5. **Log row** at the top of the table in `docs/CHANGES.md`:
    `| <today> | \`<branch>\` | <prefix> | own | — | <summary> |`.
 6. **Push and open the pull request** (with the maintainer's OK) into `disco-murloc` on the fork:
-   `gh pr create --repo codeofthelich/ForeverCore --base disco-murloc --head <branch>`.
+   `tools/murloc/open-pr.sh --body-file <description.md> <branch>` (checks the branch, pushes it without force, opens
+   the pull request with `gh`, or in the browser when `gh` is not logged in as the maintainer). `--dry-run` first.
 7. **Description**, proportionate: a quick fix gets a few lines. Sections that apply: **Summary**, **Sources**, **How it
    was checked**, **Look closely at**.
 
