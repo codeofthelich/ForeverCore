@@ -154,8 +154,11 @@ tools/murloc/open-pr.sh --dry-run                         # see what it would do
 1. **Checks** the branch: a prefix from `AGENTS.md` (`feat/`, `fix/`, `refactor/`, `chore/`, `docs/`, `import/`,
    `sync/`), commits `disco-murloc` does not have. It warns about uncommitted changes, a missing row in
    `docs/CHANGES.md` or commits under another identity, and stops on agent attribution in a commit message.
-2. **Pushes** the branch to `origin`, never with force.
-3. **Opens the pull request** into `disco-murloc` on `codeofthelich/ForeverCore`:
+2. **Log conflict:** when another pull request was merged first, both added their row at the top of the log and GitHub
+   shows a conflict. If that is the only conflict, it merges `disco-murloc` into the branch and keeps both rows; any
+   other conflict stops it, nothing pushed. Run it again on an open pull request when GitHub shows that conflict.
+3. **Pushes** the branch to `origin`, never with force.
+4. **Opens the pull request** into `disco-murloc` on `codeofthelich/ForeverCore`:
    - with `gh`, when it is logged in as `codeofthelich` (an open pull request of the branch is updated);
    - otherwise, or with `--browser`: in your browser, on GitHub's page for a new pull request, already set to the fork
      and `disco-murloc`, title and description filled in. Check it and click **Create pull request**.
@@ -223,6 +226,7 @@ In the fork's **Actions** tab:
 | `no version commit ("0.1.x: ...")` | Karrz changed how he names his versions: the version rule in `sync-upstream.sh` needs updating |
 | `... conflicts with disco-murloc in: ...` (import) | `/import-fix`, or drop the commit |
 | `commit <hash> not found` | Check the hash and the source. For TrinityCore only `master` is read |
+| `... conflicts with disco-murloc in: ...` (open-pr) | More than the log rows conflict: `git merge origin/disco-murloc` on the branch, resolve, commit, run `open-pr.sh` again |
 | `CHANGES.md is missing on this branch` | `disco-murloc` does not have the log yet: the row was skipped, add it by hand |
 | `no GitHub token` / `no working GitHub token` / `Bad credentials` | Put the `codeofthelich` token in `.git/murloc-token` (or renew it); on GitHub, the `MURLOC_TOKEN` secret |
 | `no local proxy` | This repository's git config has no `http.proxy`: set it again (nothing went to GitHub) |

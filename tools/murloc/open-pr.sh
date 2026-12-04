@@ -7,8 +7,10 @@
 # and hold commits that origin/disco-murloc does not have.
 #
 # Checks first, and warns (or stops) before anything leaves the machine: uncommitted changes, no row in docs/CHANGES.md,
-# agent attribution in a commit message, commits under another identity. Then pushes the branch to origin (never with
-# force) and opens the pull request:
+# agent attribution in a commit message, commits under another identity. If the branch conflicts with disco-murloc only
+# on the log rows in docs/CHANGES.md (another pull request merged first), merges disco-murloc into it and keeps both
+# rows; any other conflict stops it, nothing pushed. Then pushes the branch to origin (never with force) and opens the
+# pull request:
 #   - with gh, if it is logged in as codeofthelich (an open pull request of the branch is updated instead);
 #   - otherwise, or with --browser: opens GitHub's page for a new pull request in your browser, already set to
 #     codeofthelich/ForeverCore and disco-murloc, with the title and description filled in. You click "Create".
@@ -55,7 +57,6 @@ warn() { log "warning: $*"; }
 if [ "$(git symbolic-ref --quiet --short HEAD || true)" = "$BRANCH" ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     warn "uncommitted changes: they are not in the pull request"
 fi
-[ "$BEHIND" = 0 ] || warn "$BASE_BRANCH has $(plural "$BEHIND" commit) the branch lacks: GitHub shows whether they conflict"
 if ! git diff "$BASE...refs/heads/$BRANCH" -- "$CHANGES_FILE" | grep -q "^+.*\`$BRANCH\`"; then
     warn "no row for \`$BRANCH\` in $CHANGES_FILE (AGENTS.md: every pull request adds its line to the log)"
 fi
@@ -72,6 +73,53 @@ case "$BRANCH" in
         ;;
 esac
 [ "$STOP" = 0 ] || exit 1
+
+# --- a conflict on the log only -------------------------------------------------------------------------------------
+# Every pull request adds its row at the top of the log, so an open one conflicts as soon as another is merged, and
+# GitHub ignores merge=union. When docs/CHANGES.md is the only file in conflict and only table rows conflict, merge
+# disco-murloc into the branch and keep both sides: the branch's rows first (newest), then disco-murloc's.
+if [ "$BEHIND" != 0 ]; then
+    status=0
+    conflicts=$(git merge-tree --write-tree --name-only --no-messages "refs/heads/$BRANCH" "$BASE") || status=$?
+    [ "$status" -le 1 ] || die "could not test the merge of $BRANCH with $BASE_BRANCH"
+    if [ "$status" = 0 ]; then
+        warn "$BASE_BRANCH has $(plural "$BEHIND" commit) the branch lacks; they merge without conflict"
+    else
+        conflicts=$(printf '%s\n' "$conflicts" | sed 1d | sort -u)
+        [ "$conflicts" = "$CHANGES_FILE" ] || die "$BRANCH conflicts with $BASE_BRANCH in:
+$conflicts
+Nothing pushed: merge $BASE_BRANCH into the branch and resolve it by hand."
+        make_worktree "refs/heads/$BRANCH"
+        ! gitc -C "$WORKTREE" -c merge.conflictStyle=merge merge --quiet --no-ff --no-commit "$BASE" > /dev/null 2>&1 \
+            || die "the merge with $BASE_BRANCH did not conflict as expected: nothing pushed"
+        file="$WORKTREE/$CHANGES_FILE"
+        awk '
+            /^<<<<<<< / { inside = 1; next }
+            /^=======$/ && inside { next }
+            /^>>>>>>> / { inside = 0; next }
+            inside && !/^\| / { bad = 1 }
+            { print }
+            END { exit bad }
+        ' "$file" > "$file.resolved" \
+            || die "$CHANGES_FILE conflicts outside the log rows: nothing pushed, resolve it by hand"
+        mv "$file.resolved" "$file"
+        git -C "$WORKTREE" add "$CHANGES_FILE"
+        gitc -C "$WORKTREE" commit --quiet -m "Merge $BASE_BRANCH into $BRANCH: keep both log rows in $CHANGES_FILE"
+        merged=$(git -C "$WORKTREE" rev-parse HEAD)
+        if [ "$DRY_RUN" = 1 ]; then
+            log "[dry run] would merge $BASE_BRANCH into $BRANCH: only the log rows conflict, both kept"
+        else
+            if [ "$(git symbolic-ref --quiet --short HEAD || true)" = "$BRANCH" ]; then
+                git merge --quiet --ff-only "$merged" \
+                    || die "could not bring the merge into your checkout (local changes in $CHANGES_FILE?): nothing pushed"
+            else
+                git update-ref "refs/heads/$BRANCH" "$merged" "$(git rev-parse "refs/heads/$BRANCH")"
+            fi
+            log "Merged $BASE_BRANCH into $BRANCH: only the log rows conflicted, both kept."
+            COUNT=$(git rev-list --count "$BASE..refs/heads/$BRANCH")
+        fi
+    fi
+fi
 
 # --- title and description ------------------------------------------------------------------------------------------
 [ -n "$TITLE" ] || TITLE=$(git log --reverse --format=%s "$BASE..refs/heads/$BRANCH" | head -n 1)
