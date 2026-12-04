@@ -164,7 +164,7 @@ through the links in `.claude/skills/`. Edit a skill in `.agents/skills/` only:
 | `sync-upstream.sh`: merge the latest Karrz version into `sync/forever`, open or update the one sync pull request | `murloc-sync.yml` (daily) | `/sync-upstream`: resolve conflicts, check protected changes |
 | `import-commits.sh <source> <commit>…`: cherry-pick into `import/<source>-<topic>`, open a pull request | `murloc-import.yml` (run by hand) | `/import-fix <link>`: resolve conflicts, write the description |
 | `tc-candidates.sh`: keep the "TrinityCore candidates" issue up to date | `murloc-tc-candidates.yml` (weekly) | `/tc-triage`: classify each candidate as take, skip or maintainer decides |
-| — | — | `/open-pr`: our own changes, with the right branch prefix, log line and base |
+| `open-pr.sh [<branch>]`: check, push, open the pull request into `disco-murloc` on the fork | — | `/open-pr`: our own changes, with the right branch prefix, log line and base |
 | `new-sql.sh <db> <topic>`: create our next SQL file with its header | — | `/new-sql`: write it safe to run again, with its source |
 | `db2.py <Table> <id>…`: read client DB2 rows as the worldserver does | — | `/lookup`: what the client, hotfixes, world data, SQL files and scripts hold for an id |
 | — | — | `/blizzlike-check`: walk the sources, conclude, write the Sources part of the pull request |
