@@ -190,6 +190,51 @@ python3 -I tools/murloc/db2.py ItemSparse --where 'Display~thunder' --all
 One JSON line per row; a note on stderr gives the record count, encrypted records and whether the table layout matches
 our source (`src/server/game/DataStores`). Read only. Names are in the client's locale.
 
+## Test bots
+
+A proof of concept to try dungeons and raids alone (`src/modules/MurlocBots/`). For a test server only: configure
+CMake with `-DBUILD_MURLOC_BOTS=1` and build; without it the code is not in the binary.
+
+Log in with a GM account, with `.gm off` if creatures should attack you, then:
+
+| Command | What it does |
+|---|---|
+| `.mbot create [level]` | A dungeon group with you: a tank, a healer, two damage dealers, at that level (yours by default). Uses the characters of the bot account that fit, creates the others |
+| `.mbot raid [10\|20\|40] [level]` | A raid of that size, you included (10 by default): 2, 3 or 4 tanks and 3, 5 or 10 healers, the rest damage |
+| `.mbot add [count]` | Logs in other characters of your own account (4 by default) |
+| `.mbot pull` | Your first tank goes for the enemy you have selected |
+| `.mbot role tank\|heal\|dps` | Gives the selected bot another role, if its class can take it |
+| `.mbot list` | Your bots, their class and role |
+| `.mbot remove` | Logs them out (so does logging out yourself) |
+
+The characters `.mbot create` and `.mbot raid` make live on a separate Battle.net account, `MurlocBots.Account`
+(`bots@murlocbots.example` by default; `conf/murloc_bots.conf.dist`, or a line in `worldserver.conf`). It is created at the first
+use, with a password nobody knows; `.bnetaccount set password` if you want to log in on it.
+
+The bots of that account are ready to play at their level: they learn what class trainers and weapon masters teach, and
+their equipment is replaced with the best items for their role among those the world gives out (loot, vendors, quest
+rewards): up to rare below 60, epics too at 60, never above item level `MurlocBots.MaxItemLevel` (60 by default). No
+talents, enchants or trinkets. Your own characters (`.mbot add`) only take your level: their spells and gear are left
+alone.
+
+Bots join your group (turned into a raid above five), stand loosely around you and follow like players, defend you, come
+to you when you teleport or get far, including into a dungeon or a raid (the chat says why when a map refuses them), and
+stand up again after the fight.
+
+| Role | Classes | What it does |
+|---|---|---|
+| Tank | warrior (default), paladin, druid | Goes for whatever hits someone else, taunts, and keeps aggro: the creatures next to it get their threat raised above everyone else's (a test shortcut, not real threat play) |
+| Healer | priest, shaman, druid, paladin | Stands 15 to 19 yards from the enemy, heals the tanks first, then the most hurt; attacks only when the group is healthy |
+| Damage | any | Assists you and the first tank; melee fans out behind the enemy, casters and hunters spread over a half circle 22 to 30 yards from it |
+
+The healers and the ranged damage dealers stand on the side the group came from; they walk to their spot once and stay
+while they can fight from it.
+
+A very simple AI, to simulate a group: class spells at the highest rank for the level, no talents, long cooldowns, pets,
+resurrection or boss mechanics (they do not move out of anything, and tanks do not swap). Health and mana come back fast
+out of combat, without eating or drinking, and healers only step in then below 60%. Battlegrounds are not handled. Their
+new level is saved on the character: use characters made for testing.
+
 ## Agent skills
 
 The skills live in `.agents/skills/`. Codex and OpenCode read them there, and Claude Code through the links in
