@@ -103,7 +103,8 @@ protocol, which Karrz maintains. From TrinityCore, take only targeted engine fix
   request when that makes it easier to review. Say in the description what you grouped and why. Grouping never means
   squashing: commits keep their own history.
 - **Every pull request adds its line to the log in `docs/CHANGES.md`,** in the same pull request: date, branch, kind, source,
-  source commits, summary. If another open pull request added a line too, keep both lines.
+  source commits, summary. If another pull request merged first, its line conflicts with yours: run
+  `tools/murloc/open-pr.sh <branch>` again, it merges `disco-murloc` in and keeps both lines.
 - The description has these parts:
   - **Summary:** what changed and why.
   - **Sources:** what each source says (links, ids, client build). For imports, also the repository and commit hashes.

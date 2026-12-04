@@ -24,7 +24,9 @@ GitHub access always goes through the local proxy: `gh` only as `tools/murloc/gh
    ignored files. No secrets.
 6. **Push and open the pull request** (with the maintainer's OK) into `disco-murloc` on the fork:
    `tools/murloc/open-pr.sh --body-file <description.md> <branch>` (checks the branch, pushes it without force, opens
-   the pull request with the maintainer's token, through the local proxy). `--dry-run` first.
+   the pull request with the maintainer's token, through the local proxy). `--dry-run` first. When GitHub later shows
+   a conflict on the log rows (another pull request merged first), run it again: it merges `disco-murloc` in and keeps
+   both rows.
 7. **Description**, proportionate: a quick fix gets a few lines. Sections that apply: **Summary**, **Sources**, **How it
    was checked**, **Look closely at**.
 
