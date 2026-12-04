@@ -23,6 +23,9 @@
       "Bash(git -c http.proxy:*)",
       "Bash(git config http.proxy:*)",
       "Bash(git config --unset http.proxy:*)"
+    ],
+    "ask": [
+      "Bash(git commit:*)"
     ]
   }
 }

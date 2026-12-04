@@ -47,6 +47,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-04 | `docs/scripts-location` | docs | own | — | Our C++ scripts go in `src/server/scripts/Custom/Murloc/` next to Karrz's `Custom/Classic/`, not in a module of `src/modules/`; agents leave their changes uncommitted for the maintainer to review |
 | 2026-12-04 | `fix/dalaran` | fix | own | — | City of Dalaran: tunnel entrance and exit, Fel Ancient's barrier mages and Archmage Modera with gossip, Modera's portal, Shade reveal, landing facings (C++ in Karrz's script, SQL in `sql/custom/world/murloc/`) |
 | 2026-12-04 | `chore/update-tools` | chore | own | — | The `tools/murloc/` scripts read a local GitHub token from `.git/murloc-token` when `GH_TOKEN` is not set; every push to GitHub goes with that token after checking it is `codeofthelich`'s; everything that reaches GitHub goes through the local proxy of git's config (`tools/murloc/gh.sh` for `gh`) |
 | 2026-12-04 | `chore/open-pr-script` | chore | own | — | `tools/murloc/open-pr.sh`: push a branch and open its pull request into `disco-murloc` on the fork (gh, or the browser), with checks |

@@ -20,7 +20,7 @@ WoW Forever realms on the client build we support. Karrz's [`CONTRIBUTING.md`](C
 - **Check the official behavior before changing anything,** including commits imported from Everlake or TrinityCore:
   other forks carry server-specific choices (Everlake's timed world buffs, for one) that are not blizzlike.
 - **Anything that is not blizzlike** (rates, conveniences) is a `worldserver.conf` switch that is off by default, or
-  lives in our module. Never change a blizzlike default.
+  lives in our scripts. Never change a blizzlike default.
 - **Never guess.** If no source settles it, say "unverified" in the pull request and leave the call to the maintainer.
   If sources disagree, say which ones and follow the stronger one. If a source cannot be read (Wowhead often refuses
   automated requests), say so; never quote numbers you could not check.
@@ -130,7 +130,8 @@ it with another command, the GitHub API or another remote.
   deletion are blocked on `disco-murloc` and `forever`.
 - **In Claude Code:** [`.claude/settings.json`](.claude/settings.json) denies pushing to `upstream`, force pushes,
   pushing straight to `disco-murloc` or `forever`, `gh pr merge`, pull requests and issues on `Karrz1`, changing
-  the git identity, calling `gh` directly and overriding git's proxy. Other agents follow the same rules from this file.
+  the git identity, calling `gh` directly and overriding git's proxy, and asks the maintainer before any
+  `git commit`. Other agents follow the same rules from this file.
 
 ## Identity
 
@@ -155,6 +156,10 @@ GitHub account: codeofthelich
 
 ## Commits
 
+- **Never commit your own changes.** When the work is written, stop and leave it uncommitted in the working tree, then
+  say what changed: the maintainer reads the diff and creates the commit, or asks you to. This covers code, SQL,
+  documents and configuration, including the log row in `docs/CHANGES.md`. The scripts in `tools/murloc/` still
+  commit the merges and cherry-picks they make; their pull request is where the maintainer reviews them.
 - English. Follow Karrz's style: `<Area>: <what changed>`, for example
   `Quests: Banner of the Fallen objective rows` or `Scripts: PlayerScript hook when a player loots money`.
 - Imported commits are cherry-picked with `-x` so the original hash stays in the message. Do not rewrite their
@@ -209,7 +214,7 @@ where he never writes:
 
 | What | Where |
 |---|---|
-| C++ features | A module of ours in `src/modules/Murloc/` (see `src/modules/README.md`) that uses ScriptMgr hooks |
+| C++ scripts (spells, bosses, instances, battlegrounds, creatures, gameobjects) | `src/server/scripts/Custom/Murloc/`, registered in its `murloc_script_loader.cpp` |
 | SQL | `sql/custom/<db>/murloc/` |
 | Scripts and tools | `tools/murloc/` |
 | GitHub workflows | `.github/workflows/murloc-*.yml` |
@@ -217,7 +222,17 @@ where he never writes:
 | Agent skills | `.agents/skills/` (one link per skill in `.claude/skills/`) |
 | Claude Code settings | `.claude/settings.json` |
 
-When a change has to go into Karrz's files, because no hook exists or a bug is in his code:
+We follow Karrz's layout: one custom folder for SQL (`sql/custom/`) and one for scripts
+(`src/server/scripts/Custom/`), each with a `murloc` folder of ours next to his. CMake builds every file in
+`src/server/scripts/Custom/` without any change; `AddMurlocScripts()` in `murloc_script_loader.cpp` registers our
+scripts, and Karrz's `custom_script_loader.cpp` calls it (two lines, a protected change). Never add our scripts to his
+`Custom/Classic/` or its loader, and never create a module in `src/modules/`: that is Karrz's system for optional
+modules, not where our code goes.
+
+Engine fixes (a crash, a general rule, a decision the core takes before any script runs) go in the core file
+concerned.
+
+When a change has to go into Karrz's files, because no script can do it or a bug is in his code:
 - keep it as small and local as possible;
 - add it to **Protected changes** in `docs/CHANGES.md` if a merge could drop it without a build error.
 
@@ -241,6 +256,7 @@ Start a file with `tools/murloc/new-sql.sh <db> <topic>` (or `/new-sql`).
 
 A summary of the rules above. Each line is something you must not do.
 
+- Never commit your own changes: leave the diff to the maintainer.
 - Never commit to `forever`, or push to `upstream`.
 - Never open pull requests, issues or comments on Karrz's repository, or on any repository other than the fork.
 - Never merge a pull request.
