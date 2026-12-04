@@ -100,8 +100,8 @@ log "Title: $TITLE"
 if [ "$DRY_RUN" = 1 ]; then
     log "[dry run] would push $BRANCH ($(short "refs/heads/$BRANCH")) to origin/$BRANCH"
 else
-    git push --quiet -u origin "refs/heads/$BRANCH:refs/heads/$BRANCH" \
-        || die "push refused: if origin/$BRANCH has commits you lack, pull them first (never force)"
+    gitp push --quiet -u origin "refs/heads/$BRANCH:refs/heads/$BRANCH" \
+        || die "push refused (see above). If origin/$BRANCH has commits you lack, pull them first; never force"
     log "Pushed origin/$BRANCH."
 fi
 

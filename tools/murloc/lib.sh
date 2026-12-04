@@ -6,7 +6,8 @@
 #   MURLOC_DRY_RUN=1     change nothing anywhere: no push, no GitHub call; print what would happen
 #   MURLOC_NO_GITHUB=1   push to `origin` (which may be a local test repository) but make no GitHub call
 #   MURLOC_URL_<SOURCE>  override a source's URL (KARRZ1, EVERLAKE, TRINITYCORE), for tests
-#   GH_TOKEN             token for gh (GitHub Actions: secrets.MURLOC_TOKEN, else github.token)
+#   GH_TOKEN             token for gh (GitHub Actions: secrets.MURLOC_TOKEN). Locally, when it is not set, the token in
+#                        .git/murloc-token is used if that file exists (inside .git: git never tracks it)
 
 set -euo pipefail
 
@@ -29,6 +30,39 @@ cd "$MURLOC_ROOT"
 
 log() { printf '%s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
+
+# A local token for gh, for these scripts only: .git/murloc-token, used when GH_TOKEN is not set. Never printed.
+load_token_file() {
+    [ -z "${GH_TOKEN:-}" ] || return 0
+    local f mode
+    f="$(git rev-parse --path-format=absolute --git-common-dir 2> /dev/null)/murloc-token" || return 0
+    [ -f "$f" ] || return 0
+    mode=$(ls -l "$f" | cut -c5-10)
+    case "$mode" in *r*|*w*) log "warning: $f can be read by other users of this machine: chmod 600 it" ;; esac
+    GH_TOKEN=$(tr -d '[:space:]' < "$f")
+    export GH_TOKEN
+}
+load_token_file
+
+# Locally, everything that reaches GitHub goes through the proxy in this repository's git config (http.proxy): git
+# uses it by itself; gh reads only the proxy environment variables, so they are set to it here, over any other value.
+# No proxy configured while origin is on GitHub: stop before anything leaves the machine. Not on GitHub Actions, and
+# not for offline tests against a local origin.
+use_git_proxy() {
+    [ "${GITHUB_ACTIONS:-}" != true ] || return 0
+    local p
+    p=$(git config --get http.proxy || true)
+    if [ -z "$p" ]; then
+        case "$(git remote get-url origin 2> /dev/null || true)" in
+            *github.com*) die "no local proxy: this repository's git config has no http.proxy, and nothing goes to GitHub without it (AGENTS.md)" ;;
+        esac
+        return 0
+    fi
+    HTTPS_PROXY="$p"; HTTP_PROXY="$p"; ALL_PROXY="$p"
+    export HTTPS_PROXY HTTP_PROXY ALL_PROXY
+    unset NO_PROXY no_proxy https_proxy http_proxy all_proxy
+}
+use_git_proxy
 
 # --- sources --------------------------------------------------------------------------------------------------------
 
@@ -115,7 +149,7 @@ setup_identity() { :; }
 check_github_account() {
     local login
     login=$(gh api user --jq .login 2> /dev/null || true)
-    [ -n "$login" ] || die "gh is not logged in (gh auth login; on GitHub Actions, set the MURLOC_TOKEN secret)"
+    [ -n "$login" ] || die "GitHub not reachable as codeofthelich: no working token (.git/murloc-token; on GitHub Actions, the MURLOC_TOKEN secret), or the proxy is down"
     [ "$login" = "$MAINTAINER_LOGIN" ] || die "gh is logged in as '$login', not '$MAINTAINER_LOGIN': nothing opened"
 }
 
@@ -166,6 +200,22 @@ add_log_row() {
 
 # --- GitHub ---------------------------------------------------------------------------------------------------------
 
+# git for pushes to the fork. Pushes to GitHub always go with the maintainer's token (GH_TOKEN, or .git/murloc-token)
+# after checking it is codeofthelich's, never with the machine's own git credentials, which may belong to another
+# account. The token is read from the environment, never written out. With MURLOC_NO_GITHUB (offline tests against a
+# local origin), plain git.
+gitp() {
+    if [ "$NO_GITHUB" = 1 ]; then
+        git "$@"
+        return
+    fi
+    [ -n "${GH_TOKEN:-}" ] || die "no GitHub token: put the codeofthelich token in .git/murloc-token (nothing pushed)"
+    check_github_account
+    git -c credential.helper= \
+        -c 'credential.helper=!f() { test "$1" = get || return 0; echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+        "$@"
+}
+
 push_branch() {
     # push_branch <worktree> <branch> [force]
     local dir="$1" branch="$2" force="${3:-}"
@@ -174,9 +224,9 @@ push_branch() {
         return 0
     fi
     if [ "$force" = force ]; then
-        git -C "$dir" push --quiet --force origin "HEAD:refs/heads/$branch"
+        gitp -C "$dir" push --quiet --force origin "HEAD:refs/heads/$branch"
     else
-        git -C "$dir" push --quiet origin "HEAD:refs/heads/$branch"
+        gitp -C "$dir" push --quiet origin "HEAD:refs/heads/$branch"
     fi
     log "Pushed origin/$branch."
 }

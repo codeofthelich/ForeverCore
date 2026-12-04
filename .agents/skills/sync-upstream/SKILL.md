@@ -7,6 +7,7 @@ description: Bring Karrz's latest ForeverCore version into disco-murloc, or fini
 
 Follow `AGENTS.md` (English everywhere, maintainer's account, no agent attribution, never merge).
 Before any GitHub access (fetch, push, `gh`), ask the maintainer in the conversation and wait for a yes.
+GitHub access always goes through the local proxy: `gh` only as `tools/murloc/gh.sh` (`AGENTS.md`, Guardrails).
 
 ## 1. Run the script
 

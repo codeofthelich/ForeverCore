@@ -7,6 +7,7 @@ description: Triage TrinityCore master commits for disco-murloc - classify each 
 
 Follow `AGENTS.md`. Before any GitHub access (fetch, `gh`, reading the issue), ask the maintainer in the conversation
 and wait for a yes.
+GitHub access always goes through the local proxy: `gh` only as `tools/murloc/gh.sh` (`AGENTS.md`, Guardrails).
 
 ## 1. Get the list
 

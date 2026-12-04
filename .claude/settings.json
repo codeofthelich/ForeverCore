@@ -18,7 +18,11 @@
       "Bash(gh issue create --repo Karrz1:*)",
       "Bash(gh issue create -R Karrz1:*)",
       "Bash(git config user.name:*)",
-      "Bash(git config user.email:*)"
+      "Bash(git config user.email:*)",
+      "Bash(gh:*)",
+      "Bash(git -c http.proxy:*)",
+      "Bash(git config http.proxy:*)",
+      "Bash(git config --unset http.proxy:*)"
     ]
   }
 }
