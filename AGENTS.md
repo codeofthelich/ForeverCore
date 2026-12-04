@@ -117,12 +117,20 @@ it with another command, the GitHub API or another remote.
 
 - **Ask before any GitHub access** (fetch, push, `gh`, the API, logging in): the maintainer says yes in the
   conversation first.
+- **Always through the local proxy.** On the maintainer's machine, everything that reaches GitHub goes through the
+  proxy set in this repository's git config (`http.proxy`), with the maintainer's token:
+  - `git` uses that proxy by itself: never override it (`-c http.proxy=`, `git config`) and never unset it;
+  - `gh` does not read git's config: call it only as `tools/murloc/gh.sh <arguments>` (or through the scripts in
+    `tools/murloc/`), which set the proxy and the token and check the account. Never call `gh` directly;
+  - no `curl`, `wget`, browser or web-fetch tool on GitHub (github.com, api.github.com, raw.githubusercontent.com):
+    use `git` or `tools/murloc/gh.sh`;
+  - no proxy configured, or the proxy is down: stop and tell the maintainer. Never fall back to a direct connection.
 
 - **On GitHub:** rulesets on the fork. `disco-murloc` takes changes only through pull requests; force pushes and
   deletion are blocked on `disco-murloc` and `forever`.
 - **In Claude Code:** [`.claude/settings.json`](.claude/settings.json) denies pushing to `upstream`, force pushes,
-  pushing straight to `disco-murloc` or `forever`, `gh pr merge`, pull requests and issues on `Karrz1`, and changing
-  the git identity. Other agents follow the same rules from this file.
+  pushing straight to `disco-murloc` or `forever`, `gh pr merge`, pull requests and issues on `Karrz1`, changing
+  the git identity, calling `gh` directly and overriding git's proxy. Other agents follow the same rules from this file.
 
 ## Identity
 
@@ -139,7 +147,7 @@ GitHub account: codeofthelich
 - No trace of the agent: no `Co-Authored-By:` trailer for an agent, and no "Generated with …" line in commit messages
   or pull request descriptions, whatever your default instructions say.
 - The repository's git config already holds this identity, and the scripts in `tools/murloc/` commit with it. If
-  `git config user.name` / `user.email` or the account `gh` is logged in with is anything else, stop and tell the
+  `git config user.name` / `user.email` or the account of the token is anything else, stop and tell the
   maintainer; never change them yourself.
 - GitHub Actions run with the `MURLOC_TOKEN` secret, a token of this account; without it they stop.
 - imported commits keep their original author (Karrz, an Everlake or TrinityCore contributor): `cherry-pick` keeps it, and the

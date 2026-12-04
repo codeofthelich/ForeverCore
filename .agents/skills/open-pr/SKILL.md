@@ -7,6 +7,7 @@ description: Turn our own change into a pull request into disco-murloc on the fo
 
 Follow `AGENTS.md` (Blizzlike first, English everywhere, maintainer's account, no agent attribution, never merge).
 Before any GitHub access (push, `gh`), ask the maintainer in the conversation and wait for a yes.
+GitHub access always goes through the local proxy: `gh` only as `tools/murloc/gh.sh` (`AGENTS.md`, Guardrails).
 
 1. **Branch** from `disco-murloc` with the prefix that fits: `feat/`, `fix/`, `refactor/`, `chore/` or `docs/`, then a
    short kebab-case English topic. Never `sync/`, `import/`, or another repository's name.
@@ -20,7 +21,7 @@ Before any GitHub access (push, `gh`), ask the maintainer in the conversation an
    `| <today> | \`<branch>\` | <prefix> | own | — | <summary> |`.
 6. **Push and open the pull request** (with the maintainer's OK) into `disco-murloc` on the fork:
    `tools/murloc/open-pr.sh --body-file <description.md> <branch>` (checks the branch, pushes it without force, opens
-   the pull request with `gh`, or in the browser when `gh` is not logged in as the maintainer). `--dry-run` first.
+   the pull request with the maintainer's token, through the local proxy). `--dry-run` first.
 7. **Description**, proportionate: a quick fix gets a few lines. Sections that apply: **Summary**, **Sources**, **How it
    was checked**, **Look closely at**.
 
