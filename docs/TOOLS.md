@@ -195,6 +195,7 @@ In the fork's **Actions** tab:
 | `gh is not logged in` / `Bad credentials` | `gh auth login`; on GitHub, renew the `MURLOC_TOKEN` secret |
 | `gh is logged in as '<someone>', not 'codeofthelich'` | `gh auth switch` (or `gh auth login`) to the `codeofthelich` account |
 | `The MURLOC_TOKEN secret is missing` (GitHub Actions) | Add the secret: the workflows never run as `github-actions[bot]` |
+| **New pull request** on GitHub offers `Karrz1/ForeverCore` | GitHub always does on a fork (it is too large to detach). Open `https://github.com/codeofthelich/ForeverCore/compare/disco-murloc...<branch>`, or pick the base repository by hand, or use `gh pr create --repo codeofthelich/ForeverCore --base disco-murloc` |
 | A script was interrupted | `git worktree prune` removes the leftover temporary worktree |
 
 Pull request heads the import script fetched are kept under `refs/murloc/pr/`. To remove them:

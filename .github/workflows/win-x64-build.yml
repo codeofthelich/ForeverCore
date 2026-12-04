@@ -6,6 +6,7 @@ on:
 
 jobs:
   build:
+    if: github.repository != 'codeofthelich/ForeverCore'   # disco-murloc: no builds on the fork (docs/CHANGES.md)
     runs-on: windows-latest
     env:
       CMAKE_BUILD_TYPE: RelWithDebInfo

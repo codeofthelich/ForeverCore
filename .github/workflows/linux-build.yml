@@ -6,6 +6,7 @@ on:
 
 jobs:
   build:
+    if: github.repository != 'codeofthelich/ForeverCore'   # disco-murloc: no builds on the fork (docs/CHANGES.md)
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false

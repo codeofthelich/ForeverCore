@@ -19,7 +19,13 @@ What it does, in one sentence.
 - Check: <file> still contains <line or function>
 ```
 
-*None yet.*
+### No Karrz workflows on the fork
+Karrz's build workflows (Ubuntu x64, macOS arm64, Windows x64) and the pull request labeler skip their job on
+`codeofthelich/ForeverCore`: one `if:` line per job. They still run on Karrz's repository. `issue-labeler.yml` needs
+nothing: it only runs on TrinityCore's repository.
+- Check: `.github/workflows/linux-build.yml`, `macos-arm-build.yml`, `win-x64-build.yml` and `pr-labeler.yml` still
+  have `if: github.repository != 'codeofthelich/ForeverCore'` on every job, and no new job or workflow of Karrz's
+  runs on push or pull request without it.
 
 ## Log
 

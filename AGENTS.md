@@ -190,7 +190,9 @@ this repository.
 ## Building
 
 Do not build or compile; the maintainer builds when deploying. GitHub Actions do not build either: Karrz's build
-workflows are turned off on the fork, so do not turn them back on or edit them.
+workflows and pull request labeler skip their job on the fork (`if: github.repository != 'codeofthelich/ForeverCore'`,
+a protected change in `docs/CHANGES.md`). Keep that line on every job, and add it to any new workflow of Karrz's that
+runs on push or pull request.
 
 ## Code changes of our own
 
