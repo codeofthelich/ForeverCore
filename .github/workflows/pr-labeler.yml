@@ -4,6 +4,7 @@ on:
 
 jobs:
   pr_labeler:
+    if: github.repository != 'codeofthelich/ForeverCore'   # disco-murloc: no builds on the fork (docs/CHANGES.md)
     runs-on: ubuntu-latest
     name: Pull Request Labeler
     steps:

@@ -1,0 +1,40 @@
+# disco-murloc: once a week, keep the "TrinityCore candidates" issue up to date with the TrinityCore master commits
+# worth a look (engine fixes, not retail content). All the work is in tools/murloc/tc-candidates.sh, which can also be
+# run by hand. Imports nothing.
+name: murloc TrinityCore candidates
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  candidates:
+    if: github.repository == 'codeofthelich/ForeverCore'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the maintainer's token
+        env:
+          MURLOC_TOKEN: ${{ secrets.MURLOC_TOKEN }}
+        run: |
+          if [ -z "$MURLOC_TOKEN" ]; then
+            echo "::error::The MURLOC_TOKEN secret is missing: everything here is done as codeofthelich, never as github-actions[bot]."
+            exit 1
+          fi
+
+      - name: Checkout disco-murloc
+        uses: actions/checkout@v4
+        with:
+          ref: disco-murloc
+          fetch-depth: 0
+          token: ${{ secrets.MURLOC_TOKEN }}
+
+      - name: Update the issue
+        env:
+          GH_TOKEN: ${{ secrets.MURLOC_TOKEN }}
+        run: tools/murloc/tc-candidates.sh --issue

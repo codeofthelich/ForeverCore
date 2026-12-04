@@ -1,0 +1,64 @@
+# disco-murloc: import commits from Everlake, Karrz or TrinityCore through one pull request, started by hand from the
+# Actions tab (Run workflow). All the work is in tools/murloc/import-commits.sh, which can also be run by hand.
+# Stops on a conflict without pushing anything: resolve it locally with /import-fix. Builds nothing, merges nothing.
+name: murloc import
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Where the commits come from'
+        type: choice
+        options:
+          - everlake
+          - karrz1
+          - trinitycore
+        required: true
+      commits:
+        description: 'Commits, ranges (A..B), commit or pull request URLs, separated by spaces'
+        type: string
+        required: true
+      topic:
+        description: 'Branch topic, short kebab-case English (optional: made from the first commit)'
+        type: string
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  import:
+    if: github.repository == 'codeofthelich/ForeverCore'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the maintainer's token
+        env:
+          MURLOC_TOKEN: ${{ secrets.MURLOC_TOKEN }}
+        run: |
+          if [ -z "$MURLOC_TOKEN" ]; then
+            echo "::error::The MURLOC_TOKEN secret is missing: everything here is done as codeofthelich, never as github-actions[bot]."
+            exit 1
+          fi
+
+      - name: Checkout disco-murloc
+        uses: actions/checkout@v4
+        with:
+          ref: disco-murloc
+          fetch-depth: 0
+          token: ${{ secrets.MURLOC_TOKEN }}
+
+      - name: Import
+        env:
+          GH_TOKEN: ${{ secrets.MURLOC_TOKEN }}
+          SOURCE: ${{ inputs.source }}
+          COMMITS: ${{ inputs.commits }}
+          TOPIC: ${{ inputs.topic }}
+        run: |
+          set -f    # the commit list is split on spaces only, never expanded as file names
+          if [ -n "$TOPIC" ]; then
+            tools/murloc/import-commits.sh --topic "$TOPIC" "$SOURCE" $COMMITS
+          else
+            tools/murloc/import-commits.sh "$SOURCE" $COMMITS
+          fi

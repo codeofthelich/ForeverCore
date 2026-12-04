@@ -1,0 +1,2 @@
+# TrinityCore commits that tc-candidates.sh no longer lists: the maintainer decided not to take them.
+# One per line: <hash> <reason>. A short hash (10 characters) is enough.

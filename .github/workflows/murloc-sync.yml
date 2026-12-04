@@ -1,0 +1,45 @@
+# disco-murloc: every morning, bring Karrz's latest version into disco-murloc through one pull request.
+# All the work is in tools/murloc/sync-upstream.sh, which can also be run by hand. Builds nothing, merges nothing.
+# Token: the MURLOC_TOKEN secret, the maintainer's fine-grained token (required): commits, pull requests and issues are
+# made as codeofthelich, never as github-actions[bot], and versions that touch .github/workflows can be pushed.
+name: murloc sync
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: murloc-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'codeofthelich/ForeverCore'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the maintainer's token
+        env:
+          MURLOC_TOKEN: ${{ secrets.MURLOC_TOKEN }}
+        run: |
+          if [ -z "$MURLOC_TOKEN" ]; then
+            echo "::error::The MURLOC_TOKEN secret is missing: everything here is done as codeofthelich, never as github-actions[bot]."
+            exit 1
+          fi
+
+      - name: Checkout disco-murloc
+        uses: actions/checkout@v4
+        with:
+          ref: disco-murloc
+          fetch-depth: 0
+          token: ${{ secrets.MURLOC_TOKEN }}
+
+      - name: Sync with Karrz
+        env:
+          GH_TOKEN: ${{ secrets.MURLOC_TOKEN }}
+        run: tools/murloc/sync-upstream.sh

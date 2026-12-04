@@ -1,0 +1,246 @@
+# Workflow tools: local manual
+
+How to run the `disco-murloc` workflow tools on your own machine. The rules behind them are in
+[`AGENTS.md`](../AGENTS.md); the log they write is [`CHANGES.md`](CHANGES.md).
+
+| Tool | What it does |
+|---|---|
+| `tools/murloc/sync-upstream.sh` | Brings Karrz's latest version into `disco-murloc` through one pull request |
+| `tools/murloc/import-commits.sh` | Imports commits from Everlake, Karrz or TrinityCore through one pull request |
+| `tools/murloc/tc-candidates.sh` | Lists the TrinityCore `master` commits worth a look |
+| `tools/murloc/new-sql.sh` | Creates our next SQL file, with the right folder, name and header ([SQL files](#sql-files-new-sqlsh)) |
+| `tools/murloc/db2.py` | Prints client DB2 rows, read as the worldserver reads them ([Client data](#client-data-db2py)) |
+| `tools/murloc/sandbox.sh` | Builds an offline sandbox to try the scripts without GitHub ([Testing](#testing)) |
+| `/sync-upstream`, `/import-fix`, `/tc-triage`, `/open-pr`, `/new-sql`, `/lookup`, `/blizzlike-check` | Agent skills on top of the scripts |
+
+The same scripts run on GitHub (`.github/workflows/murloc-*.yml`): what works locally works there.
+
+## Before the first run
+
+- **git and bash.** The system bash on macOS (3.2) is enough.
+- **GitHub CLI, logged in:** `gh auth login`. Only needed for the steps that talk to GitHub (opening pull requests,
+  the issue). Without it, use `--dry-run` or `MURLOC_NO_GITHUB=1` (below).
+- **Remotes.** `origin` is the fork (`codeofthelich/ForeverCore`). The scripts add the sources they need the first
+  time, read only (push URL `no_push`):
+
+  | Source | Remote | Repository | Branch read |
+  |---|---|---|---|
+  | `karrz1` | `upstream` | `Karrz1/ForeverCore` | `forever` |
+  | `everlake` | `everlake` | `buildthehomelab/wow-trinitycore-everlake` | `everlake` (all branches when a commit is elsewhere) |
+  | `trinitycore` | `trinitycore` | `TrinityCore/TrinityCore` | `master` |
+
+- **Your checkout is never touched.** The scripts work in a temporary worktree, from `origin/disco-murloc`, and remove
+  it when they end. You can run them from any branch, with uncommitted changes, from any folder of the repository.
+- **One identity for everything:** the scripts commit as `Codeofthelich <360220724+codeofthelich@users.noreply.github.com>`
+  (passed to git for each command, never written to your config), and open pull requests and issues only if `gh` is
+  logged in as `codeofthelich`. Cherry-picked commits keep their original author.
+
+## Three ways to run a script
+
+| Mode | Fetches | Pushes to `origin` | Calls GitHub (`gh`) |
+|---|---|---|---|
+| normal | yes | yes | yes: opens or updates the pull request or issue |
+| `MURLOC_NO_GITHUB=1 <script>` | yes | yes | no: prints the pull request or issue instead |
+| `<script> --dry-run` | yes | no | no: prints what it would do |
+
+Start with `--dry-run` whenever you are unsure. `<script> --help` prints the script's usage.
+
+## Sync with Karrz: `sync-upstream.sh`
+
+```sh
+tools/murloc/sync-upstream.sh            # do it
+tools/murloc/sync-upstream.sh --dry-run  # see what it would do
+```
+
+What it does, in order:
+1. Fast-forwards `forever` on the fork to Karrz's `forever`. If Karrz rewrote history it stops with an error and
+   changes nothing: look at it by hand.
+2. Finds Karrz's newest version commit: the newest commit on `forever` (first parent) whose subject starts with a
+   version number, such as `0.1.41: ...`.
+3. Stops with "Nothing to do" if `disco-murloc` already has it, or if `sync/forever` already holds it (a conflict
+   resolution may be pushed there: it is left alone).
+4. Otherwise merges the version into a fresh `sync/forever` made from `disco-murloc`, with its row in `CHANGES.md`,
+   pushes it and opens or updates the one "Sync Karrz <version>" pull request.
+   - On conflicts, `sync/forever` points at Karrz's version commit, the title ends with "(conflicts)" and the
+     description lists the files. Resolve them with `/sync-upstream`.
+
+After you merge the pull request: pull `disco-murloc`, build, restart the worldserver.
+
+## Import commits: `import-commits.sh`
+
+```sh
+tools/murloc/import-commits.sh <source> <commit>...
+tools/murloc/import-commits.sh [--topic <topic>] [--dry-run] <source> <commit>...
+```
+
+`<source>` is `everlake`, `karrz1` or `trinitycore`. A `<commit>` can be:
+
+| Form | Example |
+|---|---|
+| a hash (short or full) | `ad6a947e94` |
+| several hashes | `ad6a947e94 56060d5986`, or `"ad6a947e94 56060d5986"` in one argument |
+| a range | `56060d5986^..ad6a947e94` |
+| a commit URL | `https://github.com/buildthehomelab/wow-trinitycore-everlake/commit/ad6a947e94...` |
+| a pull request URL (its commits) | `https://github.com/buildthehomelab/wow-trinitycore-everlake/pull/123` |
+
+Examples:
+
+```sh
+# one fix from Everlake
+tools/murloc/import-commits.sh everlake ad6a947e94
+
+# two related TrinityCore fixes in one pull request, with a chosen branch topic
+tools/murloc/import-commits.sh --topic packet-size trinitycore 15f2f25502 5d07da58b9
+
+# a Karrz commit before his next version
+tools/murloc/import-commits.sh karrz1 https://github.com/Karrz1/ForeverCore/commit/<hash>
+```
+
+What it does:
+1. Leaves out commits `disco-murloc` already has, even under another hash (same patch), and merge commits; it lists
+   them.
+2. Creates `import/<source>-<topic>` from `disco-murloc`. The topic is `--topic`, or whole words from the first
+   commit's subject (at most 40 characters). An existing name gets `-2`, `-3`...
+3. Cherry-picks with `-x`: the original hash goes into each message, and each commit keeps its author.
+4. Adds the row in `CHANGES.md`, pushes the branch, opens the pull request into `disco-murloc` on the fork.
+
+The pull request says "Sources (blizzlike): not reviewed yet". Fill in the sources before merging, or run
+`/import-fix` on it.
+
+**On a conflict** the script stops, lists the files and pushes nothing. Resolve it with `/import-fix`, which redoes
+the import by hand. If the conflict is large (TrinityCore and ForeverCore have drifted apart), drop that commit.
+
+## TrinityCore candidates: `tc-candidates.sh`
+
+```sh
+tools/murloc/tc-candidates.sh > tc.md   # the report, in Markdown
+tools/murloc/tc-candidates.sh --issue   # update the "TrinityCore candidates" issue on the fork
+```
+
+It takes the TrinityCore `master` commits since ForeverCore split from it (2026-09-25), leaves out those
+`disco-murloc` already has and those in `tools/murloc/tc-skip.txt`, then sorts the rest:
+
+| Group | Filter |
+|---|---|
+| **Candidates** | `Core/Network`, `Database`, `Threading`, `Maps`, `Movement`, `Misc`, `Utils`, `PacketIO`, or a subject about a crash, leak, race, deadlock, overflow, underflow or security |
+| **Other** (folded) | everything the filter does not match |
+| **Excluded** (folded) | `Scripts/*` and `DB/*` (retail content), `CI/*`, build and protocol updates, opcodes |
+
+It imports nothing. Pick with `/tc-triage`, import with `import-commits.sh trinitycore <hash>...`. To stop listing a
+commit you have decided against, add a line `<hash> <reason>` to `tools/murloc/tc-skip.txt` (in a pull request).
+
+The first run fetches TrinityCore `master`, which takes a while; later runs only fetch what is new.
+
+## SQL files: `new-sql.sh`
+
+```sh
+tools/murloc/new-sql.sh world hogger_loot             # today
+tools/murloc/new-sql.sh hotfixes stack_size --date 2026_12_05
+```
+
+Creates `sql/custom/<db>/murloc/YYYY_MM_DD_NN_<db>_murloc_<topic>.sql` and prints its path. `NN` is one more than
+the highest number of that date in `sql/updates` and `sql/custom`, so the name is unique and runs after the files of
+the day. The file starts with a header to fill in (what it fixes, its source) and the delete-then-insert pattern.
+Talks to no database.
+
+## Client data: `db2.py`
+
+```sh
+export MURLOC_DBC=/path/to/dbc/<locale>                      # the .db2 folder of the server's client build
+python3 -I tools/murloc/db2.py SpellName 133 116             # rows by id
+python3 -I tools/murloc/db2.py SpellEffect --where SpellID=133
+python3 -I tools/murloc/db2.py ItemSparse --where 'Display~thunder' --all
+```
+
+One JSON line per row; a note on stderr gives the record count, encrypted records and whether the table layout matches
+our source (`src/server/game/DataStores`). Read only. Names are in the client's locale.
+
+## Agent skills
+
+The skills live in `.agents/skills/`. Codex and OpenCode read them there, and Claude Code through the links in
+`.claude/skills/`. In Claude Code, type `/<name>`; in Codex, `$<name>` (or `/skills`); OpenCode loads a skill when the
+task matches it, or when you ask for it by name. The agent asks
+before anything that reaches GitHub, and never merges.
+
+| Command | When |
+|---|---|
+| `/sync-upstream` | A "Sync Karrz" pull request has conflicts, or you want to sync now |
+| `/import-fix <link>` | You want a commit, range or pull request from Everlake, Karrz or TrinityCore; it checks the official behavior first and resolves conflicts |
+| `/tc-triage` | You want an opinion on each TrinityCore candidate: take, skip or your call |
+| `/open-pr` | A change of ours is ready: branch name, commit, log row and pull request into `disco-murloc` |
+| `/new-sql` | A change needs SQL: file, header with the source, safe to run again |
+| `/lookup <id or name>` | What the client, hotfixes, world data, SQL files and scripts hold for a spell, item, quest, NPC... (read only) |
+| `/blizzlike-check` | What the official Forever realms do, source by source, written for the pull request |
+
+## The same tools on GitHub
+
+In the fork's **Actions** tab:
+
+| Workflow | When it runs | By hand |
+|---|---|---|
+| murloc sync | every day at 06:30 UTC | **Run workflow** |
+| murloc import | only by hand | **Run workflow**, then pick the source, paste the commits, optionally a topic |
+| murloc TrinityCore candidates | every Monday at 07:00 UTC | **Run workflow** |
+
+## When something goes wrong
+
+| Message | What to do |
+|---|---|
+| `origin has no 'disco-murloc' branch` | Push `disco-murloc` to the fork first |
+| `Karrz rewrote history` | Karrz force-pushed `forever`. Nothing was changed; compare by hand before doing anything |
+| `no version commit ("0.1.x: ...")` | Karrz changed how he names his versions: the version rule in `sync-upstream.sh` needs updating |
+| `... conflicts with disco-murloc in: ...` (import) | `/import-fix`, or drop the commit |
+| `commit <hash> not found` | Check the hash and the source. For TrinityCore only `master` is read |
+| `CHANGES.md is missing on this branch` | `disco-murloc` does not have the log yet: the row was skipped, add it by hand |
+| `gh is not logged in` / `Bad credentials` | `gh auth login`; on GitHub, renew the `MURLOC_TOKEN` secret |
+| `gh is logged in as '<someone>', not 'codeofthelich'` | `gh auth switch` (or `gh auth login`) to the `codeofthelich` account |
+| `The MURLOC_TOKEN secret is missing` (GitHub Actions) | Add the secret: the workflows never run as `github-actions[bot]` |
+| **New pull request** on GitHub offers `Karrz1/ForeverCore` | GitHub always does on a fork (it is too large to detach). Open `https://github.com/codeofthelich/ForeverCore/compare/disco-murloc...<branch>`, or pick the base repository by hand, or use `gh pr create --repo codeofthelich/ForeverCore --base disco-murloc` |
+| A script was interrupted | `git worktree prune` removes the leftover temporary worktree |
+
+Pull request heads the import script fetched are kept under `refs/murloc/pr/`. To remove them:
+`git for-each-ref --format='%(refname)' refs/murloc/ | xargs -n 1 git update-ref -d`.
+
+## Testing
+
+Three levels, from no risk at all to the real thing.
+
+### 1. Offline sandbox: nothing reaches GitHub
+
+```sh
+tools/murloc/sandbox.sh            # or: tools/murloc/sandbox.sh /some/empty/folder
+```
+
+It builds, in a temporary folder, local repositories standing in for the fork, Karrz, Everlake and TrinityCore. They
+borrow this repository's objects, so it takes seconds and downloads nothing. The fake fork's `disco-murloc` is one
+Karrz version behind, with the workflow files of your working tree committed on it: you test your current version of
+the scripts, even before committing them. It prints the commands to try:
+
+```sh
+cd <sandbox>/work && source ../env.sh
+tools/murloc/sync-upstream.sh --dry-run
+tools/murloc/sync-upstream.sh                       # "pushes" sync/forever to the fake fork
+tools/murloc/sync-upstream.sh                       # again: nothing to do
+tools/murloc/import-commits.sh everlake <hash>
+tools/murloc/tc-candidates.sh | less
+git --git-dir=../fork.git log --oneline --all -8    # what was "pushed"
+```
+
+`env.sh` points every source at the local repositories and sets `MURLOC_NO_GITHUB=1`: pull requests and issues are
+printed instead of created. Delete the folder when done. It needs `upstream/forever` fetched in this repository
+(`git fetch upstream forever`); TrinityCore is optional.
+
+### 2. Dry run on the real repositories
+
+```sh
+tools/murloc/sync-upstream.sh --dry-run
+tools/murloc/import-commits.sh --dry-run everlake <hash>
+tools/murloc/tc-candidates.sh > tc.md
+```
+
+These fetch from GitHub (read only) but push nothing and open nothing. They need `disco-murloc` on the fork.
+
+### 3. On GitHub
+
+In the fork's **Actions** tab, **Run workflow** on "murloc sync" or "murloc TrinityCore candidates". These do the real
+thing: a pull request or the issue on the fork, never a merge.
