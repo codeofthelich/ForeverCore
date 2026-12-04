@@ -34,18 +34,25 @@
 // Trample, the Shade's Arcane Explosion and Slow), and each repeat timer is set so a fight of the boss's live health (about
 // 230 damage a second from a level 30 group, INFERRED) casts each spell about as often per pull as live does.
 //
-// The way in: the Sewer Grate (656283) outside the city, map 0 (388.8, 537.4, 45.8). It needs the Dalaran Sewer Key
-// (277507); one key opens it for the whole group (guides), so a group member near the grate with the key is enough. Ghosts can
-// always go through, for the corpse run. The landing spot is the sewer start next to Rexxie Copperclutch (INFERRED: the
-// live landing spot is not known; this one is on the same navmesh as every boss, checked offline).
+// The way in (the owner, 29 Nov, as live plays it): the Sewer Grate (656283) outside the city, map 0 (388.8, 537.4, 45.8), is a
+// door. The Dalaran Sewer Key (277507) opens it; one key opens it for the whole group (guides), so a group member near the grate
+// with the key is enough. Behind it a tunnel leads down to the instance portal (server-side area triggers, SQL
+// 2026_11_29_00): walking through it enters the dungeon, walking back through it leaves, and the grate has shut again, so it is
+// opened once more (from the tunnel side without a key). Map 2959 holds the same tunnel at the same coordinates, so players come
+// in inside it and walk down to the sewers. Ghosts are taken straight in when they click the grate, for the corpse run. The
+// spots are INFERRED (no live data): on the tunnel's navmesh, the portal just short of the tunnel's Invisible Wall (696131).
 //
-// The way to the last boss: the Portal To the Violet Chamber (656243) casts 1297791, which the client does not have, so the
-// portal did nothing. It now takes the player up to the Purple Parlor once Mana Devourer and Fel Ancient are dead, and the
-// portal in the Parlor (656320, spell 1297938, also missing) takes them back down.
+// The way to the last boss: Archmage Modera stands at the foot of the citadel stairs. Once Mana Devourer and Fel Ancient are
+// dead a player tells her to open the way; she climbs to the citadel and only then makes the Portal To the Violet Chamber
+// (656243; it casts 1297791, which the client does not have, so the script teleports). It lands at the Parlor's own portal
+// (656320, spell 1297938, also missing), which takes the players back down.
 //
-// Fel Ancient stands behind Prismatic Doors (555247). Live opens them through Grindle Firespark, who has no spawn in our
-// data, so the doors open when the three bosses of the city squares (Arcane Anomaly, Arcanic Enigma, Unstable Sentinel) are
-// dead (INFERRED).
+// The Shade of the Archmage (the owner, 29 Nov) is not there to see at first: only the glow of the Arcane Lightning (695355) on its
+// spot. One second after a player comes into the Parlor it appears and the glow goes.
+//
+// Fel Ancient stands behind Prismatic Doors (555247). They open when the three bosses of the city squares (Arcane Anomaly,
+// Arcanic Enigma, Unstable Sentinel) are dead (INFERRED), or when a player asks one of the four mages who hold them (Magus Fansy
+// Goodbringer, Grindle Firespark, Bitty Frostflinger, Emeline Fizzlefry; guides) to lower the barrier.
 
 #include "WorldSession.h"
 #include "ScriptMgr.h"
@@ -60,8 +67,10 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptedCreature.h"
+#include "ScriptedGossip.h"
 #include "SpellInfo.h"
 #include "TemporarySummon.h"
+#include "WaypointDefines.h"
 #include "classic_dungeon_encounter_tracker.h"
 #include <vector>
 
@@ -80,6 +89,13 @@ enum ClassicCityOfDalaranBosses : uint32
     CCOD_ENC_FEL_ANCIENT = 6,
     CCOD_ENC_SHADE = 7,
     CCOD_ENC_MAX
+};
+
+enum ClassicCityOfDalaranData : uint32
+{
+    CCOD_DATA_FEL_BARRIER = 0,      // 1: one of the four mages has lowered the barrier around Fel Ancient
+    CCOD_DATA_VIOLET_PORTAL = 1,    // 1: Modera has made the Portal To the Violet Chamber
+    CCOD_DATA_SHADE_REVEALED = 2    // 1: the Shade of the Archmage has appeared
 };
 
 enum ClassicCityOfDalaranCreatures : uint32
@@ -103,7 +119,8 @@ enum ClassicCityOfDalaranObjects : uint32
     GO_COD_SEWER_GRATE = 656283,
     GO_COD_PORTAL_TO_PARLOR = 656243,
     GO_COD_PORTAL_FROM_PARLOR = 656320,
-    GO_COD_CITY_DOOR = 665036
+    GO_COD_CITY_DOOR = 665036,
+    GO_COD_SHADE_GLOW = 695355      // Arcane Lightning on the Shade's spot
 };
 
 enum ClassicCityOfDalaranItems : uint32
@@ -141,10 +158,34 @@ enum ClassicCityOfDalaranSpells : uint32
     SPELL_COD_SLOW = 1303350                // live: the Shade slows everyone within 20 yd
 };
 
-// INFERRED landing spots (no sniff): on the navmesh, each one checked with dungeon_reach_check
-constexpr Position CodSewerLanding = { 309.8f, 384.0f, 67.5f, 3.90f };
-constexpr Position CodParlorLanding = { 440.0f, 360.0f, 294.0f, 6.05f };
+// The gossip menus of the mages (SQL 2026_11_29_01): an npc without one in the DB is not offered to talk to at all
+// (Player::CanSeeGossipOn takes the gossip flag away from the player's view).
+constexpr uint32 CodGossipMenuBarrier = 91959000;
+constexpr uint32 CodGossipMenuModera = 91959001;
+
+// INFERRED landing spots (no sniff): on the navmesh
+constexpr Position CodTunnelArrival = { 367.0f, 507.0f, 43.9f, 4.36f };      // safe loc 1104132, for ghosts at the grate
+constexpr Position CodParlorLanding = { 434.57f, 367.96f, 295.54f, 5.79f };  // at the Parlor's own portal, facing the Shade
 constexpr Position CodParlorExitLanding = { 424.0f, 372.0f, 129.1f, 3.80f };
+
+// the Portal To the Violet Chamber (656243) Modera makes at the top of the citadel stairs
+constexpr Position CodVioletPortalPos = { 428.62f, 375.01f, 129.08f, 2.5223f };
+
+// Modera's way from the foot of the stairs to the portal (points on the 2959 navmesh), and the way she faces there
+constexpr Position CodModeraPath[] =
+{
+    { 337.96f, 366.73f, 98.79f },
+    { 347.30f, 369.34f, 105.82f },
+    { 357.70f, 371.65f, 110.30f },
+    { 374.07f, 376.12f, 110.97f },
+    { 389.61f, 380.63f, 110.72f },
+    { 400.43f, 383.14f, 113.95f },
+    { 409.94f, 386.93f, 119.45f },
+    { 418.11f, 392.50f, 126.23f },
+    { 426.76f, 390.80f, 129.22f },
+    { 428.10f, 379.72f, 129.10f }
+};
+constexpr float CodModeraFacing = 4.82f;
 
 constexpr float CodGrateKeyRange = 40.0f;
 constexpr float CodShadeRoomRadius = 32.0f;         // the Parlor is about 48 x 41 yd; leaving it resets the Shade (guides)
@@ -221,6 +262,11 @@ public:
         ClassicDungeonEncounterTracker _encounterTracker{ *this, ClassicCityOfDalaranBossEntries };
         std::vector<ObjectGuid> _felAncientDoors;
         std::vector<ObjectGuid> _cityDoors;
+        ObjectGuid _violetPortal;
+        std::vector<ObjectGuid> _shadeGlows;
+        PersistentInstanceScriptValue<uint32> _shadeRevealed{ *this, "ShadeRevealed", 0u };
+        PersistentInstanceScriptValue<uint32> _felBarrierLowered{ *this, "FelAncientBarrier", 0u };
+        PersistentInstanceScriptValue<uint32> _violetPortalMade{ *this, "VioletChamberPortal", 0u };
 
         void OnCreatureCreate(Creature* creature) override
         {
@@ -243,6 +289,8 @@ public:
             // being added, so Update() removes it on the next map tick.
             if (go->GetEntry() == GO_COD_PRISMATIC_DOOR_FEL_ANCIENT)
                 _felAncientDoors.push_back(go->GetGUID());
+            else if (go->GetEntry() == GO_COD_SHADE_GLOW)
+                _shadeGlows.push_back(go->GetGUID());   // like the doors, removed by Update() once the Shade has appeared
             else if (go->GetEntry() == GO_COD_CITY_DOOR)
             {
                 _cityDoors.push_back(go->GetGUID());
@@ -259,8 +307,57 @@ public:
         void Update(uint32 diff) override
         {
             _encounterTracker.Update(diff);
-            if (!_felAncientDoors.empty() && SquareBossesDone())
+            if (!_felAncientDoors.empty() && FelBarrierDown())
                 UpdateFelAncientDoors();
+            if (uint32(_violetPortalMade) && !instance->GetGameObject(_violetPortal))
+                MakeVioletPortal();
+            if (!_shadeGlows.empty() && uint32(_shadeRevealed))
+                RemoveShadeGlows();
+        }
+
+        void RemoveShadeGlows()
+        {
+            // a week, like the doors: the spawn's 180 s respawn would light it again
+            for (ObjectGuid const& guid : _shadeGlows)
+                if (GameObject* glow = instance->GetGameObject(guid))
+                    glow->DespawnOrUnsummon(0ms, Seconds(WEEK));
+            _shadeGlows.clear();
+        }
+
+        uint32 GetData(uint32 type) const override
+        {
+            switch (type)
+            {
+                case CCOD_DATA_FEL_BARRIER: return FelBarrierDown() ? 1 : 0;
+                case CCOD_DATA_VIOLET_PORTAL: return uint32(_violetPortalMade);
+                case CCOD_DATA_SHADE_REVEALED: return uint32(_shadeRevealed);
+                default: return 0;
+            }
+        }
+
+        void SetData(uint32 type, uint32 data) override
+        {
+            if (type == CCOD_DATA_FEL_BARRIER)
+            {
+                _felBarrierLowered = data;
+                UpdateFelAncientDoors();
+            }
+            else if (type == CCOD_DATA_VIOLET_PORTAL)
+                _violetPortalMade = data;   // Update() makes it, and makes it again after a restart
+            else if (type == CCOD_DATA_SHADE_REVEALED)
+                _shadeRevealed = data;      // Update() removes the glow
+        }
+
+        void MakeVioletPortal()
+        {
+            GameObject* portal = GameObject::CreateGameObject(GO_COD_PORTAL_TO_PARLOR, instance, CodVioletPortalPos,
+                QuaternionData(0.0f, 0.0f, 0.952441f, 0.304722f), 255, GO_STATE_READY);
+            if (!portal)
+                return;
+            if (instance->AddToMap(portal))
+                _violetPortal = portal->GetGUID();
+            else
+                delete portal;
         }
 
         bool SetBossState(uint32 id, EncounterState state) override
@@ -297,9 +394,14 @@ public:
                 && GetBossState(CCOD_ENC_UNSTABLE_SENTINEL) == DONE;
         }
 
+        bool FelBarrierDown() const
+        {
+            return uint32(_felBarrierLowered) || SquareBossesDone();
+        }
+
         void UpdateFelAncientDoors()
         {
-            if (!SquareBossesDone())
+            if (!FelBarrierDown())
                 return;
             // The doors are spawned with a 180 s respawn, so a plain despawn brought them back three minutes later and closed the way
             // to Fel Ancient for the rest of the run (fox4039, 14 Nov: "after one wipe the portal to the boss closes again"). They
@@ -802,6 +904,47 @@ struct classic_boss_cod_shade_of_the_archmage : public ScriptedAI
     enum : uint32 { EV_BOLT = 1, EV_BOUNDING_MANA, EV_EXPLOSION, EV_OUT_OF_MANA, EV_EVOCATION, EV_LEASH, EV_LONE_EXPLOSION, EV_SLOW };
     static constexpr int32 BoltDamage = 600;            // INFERRED
     static constexpr Seconds ManaCycle = 50s;           // INFERRED: how long its mana lasts
+    static constexpr uint32 RevealDelay = 1000;         // ms from the first player in the Parlor until it appears
+
+    void JustAppeared() override
+    {
+        InstanceScript* instance = me->GetInstanceScript();
+        if (!instance || instance->GetData(CCOD_DATA_SHADE_REVEALED))
+            return;
+        _hidden = true;
+        _revealTimer = 0;
+        me->SetVisible(false);
+        me->SetImmuneToPC(true);
+        me->SetReactState(REACT_PASSIVE);
+    }
+
+    // hidden: wait for a player in the Parlor, then appear a second later
+    void UpdateReveal(uint32 diff)
+    {
+        if (!_revealTimer)
+        {
+            Position const home = me->GetHomePosition();
+            for (MapReference const& ref : me->GetMap()->GetPlayers())
+                if (Player* player = ref.GetSource())
+                    if (player->IsAlive() && player->GetExactDist(&home) <= CodShadeRoomRadius)
+                    {
+                        _revealTimer = RevealDelay;
+                        break;
+                    }
+            return;
+        }
+        if (_revealTimer > diff)
+        {
+            _revealTimer -= diff;
+            return;
+        }
+        _hidden = false;
+        me->SetVisible(true);
+        me->SetImmuneToPC(false);
+        me->SetReactState(REACT_AGGRESSIVE);
+        if (InstanceScript* instance = me->GetInstanceScript())
+            instance->SetData(CCOD_DATA_SHADE_REVEALED, 1);
+    }
 
     void Reset() override
     {
@@ -821,6 +964,11 @@ struct classic_boss_cod_shade_of_the_archmage : public ScriptedAI
 
     void UpdateAI(uint32 diff) override
     {
+        if (_hidden)
+        {
+            UpdateReveal(diff);
+            return;
+        }
         if (!UpdateVictim())
             return;
         _events.Update(diff);
@@ -884,6 +1032,8 @@ struct classic_boss_cod_shade_of_the_archmage : public ScriptedAI
 private:
     EventMap _events;
     bool _polymorphing = false;
+    bool _hidden = false;
+    uint32 _revealTimer = 0;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -893,7 +1043,7 @@ static void CodSay(Player* player, char const* en, char const* ru)
     ChatHandler(player->GetSession()).SendSysMessage(player->GetSession()->GetSessionDbcLocale() == LOCALE_ruRU ? ru : en);
 }
 
-// Sewer Grate (656283, map 0): the way into the dungeon.
+// Sewer Grate (656283, map 0): the door to the tunnel that leads to the instance portal.
 struct classic_go_cod_sewer_grate : public GameObjectAI
 {
     classic_go_cod_sewer_grate(GameObject* go) : GameObjectAI(go) { }
@@ -913,34 +1063,125 @@ struct classic_go_cod_sewer_grate : public GameObjectAI
 
     bool OnGossipHello(Player* player) override
     {
-        if (!player->IsGameMaster() && player->IsAlive() && !HasKeyNear(player))
+        if (!player->IsAlive())
+        {
+            player->TeleportTo(CLASSIC_COD_MAP_ID, CodTunnelArrival.GetPositionX(), CodTunnelArrival.GetPositionY(),
+                CodTunnelArrival.GetPositionZ(), CodTunnelArrival.GetOrientation());
+            return true;
+        }
+
+        // the grate faces out of the tunnel: whoever stands behind it is on the way out and needs no key
+        bool const inTunnel = !me->isInFront(player);
+        if (!inTunnel && !player->IsGameMaster() && !HasKeyNear(player))
         {
             CodSay(player, "The grate is locked. You need the Dalaran Sewer Key.", "Решётка заперта. Нужен ключ от канализации Даларана.");
             return true;
         }
 
-        player->TeleportTo(CLASSIC_COD_MAP_ID, CodSewerLanding.GetPositionX(), CodSewerLanding.GetPositionY(),
-            CodSewerLanding.GetPositionZ(), CodSewerLanding.GetOrientation());
+        me->UseDoorOrButton(0, false, player);  // shuts again after the template's 6 s
         return true;
     }
 };
 
-// Portal To the Violet Chamber (656243): up to the Purple Parlor, once Mana Devourer and Fel Ancient are dead.
+// Portal To the Violet Chamber (656243), made by Archmage Modera: up to the Purple Parlor.
 struct classic_go_cod_portal_to_parlor : public GameObjectAI
 {
     classic_go_cod_portal_to_parlor(GameObject* go) : GameObjectAI(go) { }
 
     bool OnGossipHello(Player* player) override
     {
-        InstanceScript* instance = me->GetInstanceScript();
-        bool const open = player->IsGameMaster() || (instance && instance->GetBossState(CCOD_ENC_MANA_DEVOURER) == DONE
-            && instance->GetBossState(CCOD_ENC_FEL_ANCIENT) == DONE);
-        if (open)
-            player->NearTeleportTo(CodParlorLanding);
-        else
-            CodSay(player, "The portal is dormant until Mana Devourer and Fel Ancient are defeated.",
-                "Портал не работает, пока не побеждены Пожиратель маны и Древень Скверны.");
+        player->NearTeleportTo(CodParlorLanding);
         return true;
+    }
+};
+
+// Magus Fansy Goodbringer, Grindle Firespark, Bitty Frostflinger and Emeline Fizzlefry: any of them lowers the barrier around
+// Fel Ancient.
+struct classic_npc_cod_barrier_guard : public ScriptedAI
+{
+    classic_npc_cod_barrier_guard(Creature* creature) : ScriptedAI(creature) { }
+
+    bool OnGossipHello(Player* player) override
+    {
+        InstanceScript* instance = me->GetInstanceScript();
+        if (!instance)
+            return false;
+        ClearGossipMenuFor(player);
+        if (!instance->GetData(CCOD_DATA_FEL_BARRIER))
+            AddGossipItemFor(player, CodGossipMenuBarrier, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
+        SendGossipMenuFor(player, player->GetGossipTextId(me), me->GetGUID());
+        return true;
+    }
+
+    bool OnGossipSelect(Player* player, uint32 /*menuId*/, uint32 /*gossipListId*/) override
+    {
+        CloseGossipMenuFor(player);
+        if (InstanceScript* instance = me->GetInstanceScript())
+            instance->SetData(CCOD_DATA_FEL_BARRIER, 1);
+        return true;
+    }
+};
+
+// Archmage Modera: told to open the way (Mana Devourer and Fel Ancient dead), she climbs the citadel stairs and makes the portal.
+struct classic_npc_cod_modera : public ScriptedAI
+{
+    classic_npc_cod_modera(Creature* creature) : ScriptedAI(creature) { }
+
+    static constexpr uint32 PathId = 1;
+
+    void JustAppeared() override
+    {
+        InstanceScript* instance = me->GetInstanceScript();
+        if (!instance || !instance->GetData(CCOD_DATA_VIOLET_PORTAL))
+            return;
+        // the portal was made before a restart or an unload: she is up there already
+        Position top = CodModeraPath[std::size(CodModeraPath) - 1];
+        top.SetOrientation(CodModeraFacing);
+        me->NearTeleportTo(top);
+        me->SetHomePosition(top);
+        me->RemoveNpcFlag(UNIT_NPC_FLAG_GOSSIP);
+    }
+
+    bool OnGossipHello(Player* player) override
+    {
+        InstanceScript* instance = me->GetInstanceScript();
+        if (!instance)
+            return false;
+        ClearGossipMenuFor(player);
+        if (player->IsGameMaster() || (instance->GetBossState(CCOD_ENC_MANA_DEVOURER) == DONE
+            && instance->GetBossState(CCOD_ENC_FEL_ANCIENT) == DONE))
+            AddGossipItemFor(player, CodGossipMenuModera, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
+        else
+            CodSay(player, "Modera cannot open the way until Mana Devourer and Fel Ancient are defeated.",
+                "Модера не может открыть путь, пока не побеждены Пожиратель маны и Древень Скверны.");
+        SendGossipMenuFor(player, player->GetGossipTextId(me), me->GetGUID());
+        return true;
+    }
+
+    bool OnGossipSelect(Player* player, uint32 /*menuId*/, uint32 /*gossipListId*/) override
+    {
+        CloseGossipMenuFor(player);
+        me->RemoveNpcFlag(UNIT_NPC_FLAG_GOSSIP);
+        me->setActive(true);
+
+        std::vector<WaypointNode> nodes;
+        for (Position const& pos : CodModeraPath)
+            nodes.emplace_back(uint32(nodes.size()), pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ());
+        // half her run speed (the owner, 29 Nov: at a full run she was much too fast)
+        me->GetMotionMaster()->MovePath(WaypointPath(PathId, std::move(nodes), WaypointMoveType::Run), false, {},
+            me->GetSpeed(MOVE_RUN) / 2.0f);
+        return true;
+    }
+
+    void WaypointPathEnded(uint32 /*nodeId*/, uint32 pathId) override
+    {
+        if (pathId != PathId)
+            return;
+        me->SetFacingTo(CodModeraFacing);
+        me->SetHomePosition(me->GetPositionX(), me->GetPositionY(), me->GetPositionZ(), CodModeraFacing);
+        me->setActive(false);
+        if (InstanceScript* instance = me->GetInstanceScript())
+            instance->SetData(CCOD_DATA_VIOLET_PORTAL, 1);
     }
 };
 
@@ -987,6 +1228,8 @@ void AddSC_classic_instance_city_of_dalaran()
     RegisterCreatureAI(classic_boss_cod_mana_devourer);
     RegisterCreatureAI(classic_boss_cod_fel_ancient);
     RegisterCreatureAI(classic_boss_cod_shade_of_the_archmage);
+    RegisterCreatureAI(classic_npc_cod_barrier_guard);
+    RegisterCreatureAI(classic_npc_cod_modera);
     RegisterGameObjectAI(classic_go_cod_sewer_grate);
     RegisterGameObjectAI(classic_go_cod_portal_to_parlor);
     RegisterGameObjectAI(classic_go_cod_portal_from_parlor);

@@ -27,6 +27,13 @@ nothing: it only runs on TrinityCore's repository.
   have `if: github.repository != 'codeofthelich/ForeverCore'` on every job, and no new job or workflow of Karrz's
   runs on push or pull request without it.
 
+### City of Dalaran script
+Our rewrite of Karrz's City of Dalaran script: tunnel entrance, the barrier mages, Archmage Modera's portal, the Shade
+reveal. The SQL in `sql/custom/world/murloc/` names these scripts; if a merge drops them, the server only logs an error.
+- Check: `src/server/scripts/Custom/Classic/instances/city_of_dalaran/classic_instance_city_of_dalaran.cpp` still has
+  `RegisterCreatureAI(classic_npc_cod_barrier_guard)`, `RegisterCreatureAI(classic_npc_cod_modera)` and
+  `CCOD_DATA_SHADE_REVEALED`.
+
 ## Log
 
 Newest first. One line per pull request; the branch names it (GitHub's merge commit links the branch to its pull
@@ -40,6 +47,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-04 | `fix/dalaran` | fix | own | — | City of Dalaran: tunnel entrance and exit, Fel Ancient's barrier mages and Archmage Modera with gossip, Modera's portal, Shade reveal, landing facings (C++ in Karrz's script, SQL in `sql/custom/world/murloc/`) |
 | 2026-12-04 | `chore/update-tools` | chore | own | — | The `tools/murloc/` scripts read a local GitHub token from `.git/murloc-token` when `GH_TOKEN` is not set; every push to GitHub goes with that token after checking it is `codeofthelich`'s; everything that reaches GitHub goes through the local proxy of git's config (`tools/murloc/gh.sh` for `gh`) |
 | 2026-12-04 | `chore/open-pr-script` | chore | own | — | `tools/murloc/open-pr.sh`: push a branch and open its pull request into `disco-murloc` on the fork (gh, or the browser), with checks |
 | 2026-12-04 | `chore/fork-workflow` | chore | own | — | Fork workflow and agent skills (sync, import, TrinityCore triage, new SQL, lookup, blizzlike check): `AGENTS.md`, `CLAUDE.md`, `docs/CHANGES.md`, `docs/TOOLS.md`, `tools/murloc/`, `.github/workflows/murloc-*.yml`, `.agents/skills/`, `.claude/` |
