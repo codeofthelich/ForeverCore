@@ -8,6 +8,7 @@ How to run the `disco-murloc` workflow tools on your own machine. The rules behi
 | `tools/murloc/sync-upstream.sh` | Brings Karrz's latest version into `disco-murloc` through one pull request |
 | `tools/murloc/import-commits.sh` | Imports commits from Everlake, Karrz or TrinityCore through one pull request |
 | `tools/murloc/tc-candidates.sh` | Lists the TrinityCore `master` commits worth a look |
+| `tools/murloc/open-pr.sh` | Pushes a branch of ours and opens its pull request into `disco-murloc` on the fork ([Pull requests](#pull-requests-open-prsh)) |
 | `tools/murloc/new-sql.sh` | Creates our next SQL file, with the right folder, name and header ([SQL files](#sql-files-new-sqlsh)) |
 | `tools/murloc/db2.py` | Prints client DB2 rows, read as the worldserver reads them ([Client data](#client-data-db2py)) |
 | `tools/murloc/sandbox.sh` | Builds an offline sandbox to try the scripts without GitHub ([Testing](#testing)) |
@@ -130,6 +131,28 @@ It imports nothing. Pick with `/tc-triage`, import with `import-commits.sh trini
 commit you have decided against, add a line `<hash> <reason>` to `tools/murloc/tc-skip.txt` (in a pull request).
 
 The first run fetches TrinityCore `master`, which takes a while; later runs only fetch what is new.
+
+## Pull requests: `open-pr.sh`
+
+GitHub's **New pull request** button on a fork always offers Karrz's repository. This script never does:
+
+```sh
+tools/murloc/open-pr.sh                                   # the current branch
+tools/murloc/open-pr.sh --body-file pr.md fix/dalaran     # a branch, with a description written beforehand
+tools/murloc/open-pr.sh --dry-run                         # see what it would do
+```
+
+1. **Checks** the branch: a prefix from `AGENTS.md` (`feat/`, `fix/`, `refactor/`, `chore/`, `docs/`, `import/`,
+   `sync/`), commits `disco-murloc` does not have. It warns about uncommitted changes, a missing row in
+   `docs/CHANGES.md` or commits under another identity, and stops on agent attribution in a commit message.
+2. **Pushes** the branch to `origin`, never with force.
+3. **Opens the pull request** into `disco-murloc` on `codeofthelich/ForeverCore`:
+   - with `gh`, when it is logged in as `codeofthelich` (an open pull request of the branch is updated);
+   - otherwise, or with `--browser`: in your browser, on GitHub's page for a new pull request, already set to the fork
+     and `disco-murloc`, title and description filled in. Check it and click **Create pull request**.
+
+Title: `--title`, else the first commit's subject. Description: `--body-file`, else the commit list and the sections
+to fill in (Summary, Sources, How it was checked, Look closely at).
 
 ## SQL files: `new-sql.sh`
 

@@ -48,5 +48,6 @@ request).
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
 | 2026-12-04 | `fix/dalaran` | fix | own | — | City of Dalaran: tunnel entrance and exit, Fel Ancient's barrier mages and Archmage Modera with gossip, Modera's portal, Shade reveal, landing facings (C++ in Karrz's script, SQL in `sql/custom/world/murloc/`) |
+| 2026-12-04 | `chore/open-pr-script` | chore | own | — | `tools/murloc/open-pr.sh`: push a branch and open its pull request into `disco-murloc` on the fork (gh, or the browser), with checks |
 | 2026-12-04 | `chore/fork-workflow` | chore | own | — | Fork workflow and agent skills (sync, import, TrinityCore triage, new SQL, lookup, blizzlike check): `AGENTS.md`, `CLAUDE.md`, `docs/CHANGES.md`, `docs/TOOLS.md`, `tools/murloc/`, `.github/workflows/murloc-*.yml`, `.agents/skills/`, `.claude/` |
 | 2026-12-03 | `disco-murloc` | sync | karrz1 0.1.40 | `a198d1b76e` | `disco-murloc` created from Karrz `forever` at `a198d1b76e` (0.1.40 and the 28 commits after it) |
