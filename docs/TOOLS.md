@@ -8,6 +8,7 @@ How to run the `disco-murloc` workflow tools on your own machine. The rules behi
 | `tools/murloc/sync-upstream.sh` | Brings Karrz's latest version into `disco-murloc` through one pull request |
 | `tools/murloc/import-commits.sh` | Imports commits from Everlake, Karrz or TrinityCore through one pull request |
 | `tools/murloc/tc-candidates.sh` | Lists the TrinityCore `master` commits worth a look |
+| `tools/murloc/gh.sh` | Runs `gh` for the fork through the local proxy, with the maintainer's token |
 | `tools/murloc/open-pr.sh` | Pushes a branch of ours and opens its pull request into `disco-murloc` on the fork ([Pull requests](#pull-requests-open-prsh)) |
 | `tools/murloc/new-sql.sh` | Creates our next SQL file, with the right folder, name and header ([SQL files](#sql-files-new-sqlsh)) |
 | `tools/murloc/db2.py` | Prints client DB2 rows, read as the worldserver reads them ([Client data](#client-data-db2py)) |
@@ -19,8 +20,16 @@ The same scripts run on GitHub (`.github/workflows/murloc-*.yml`): what works lo
 ## Before the first run
 
 - **git and bash.** The system bash on macOS (3.2) is enough.
-- **GitHub CLI, logged in:** `gh auth login`. Only needed for the steps that talk to GitHub (opening pull requests,
-  the issue). Without it, use `--dry-run` or `MURLOC_NO_GITHUB=1` (below).
+- **GitHub CLI and a token of the `codeofthelich` account**, for every step that talks to GitHub (pushes, pull
+  requests, the issue): in `.git/murloc-token` (`chmod 600`; git never tracks anything inside `.git/`) or in
+  `GH_TOKEN`. Only these scripts use it. They check the token is `codeofthelich`'s before anything leaves the machine
+  and push with it, never with the machine's own git credentials, which may belong to another account. Without a
+  token nothing is pushed: use `--dry-run` or `MURLOC_NO_GITHUB=1` (below).
+- **Proxy, always:** locally, the scripts reach GitHub only through the proxy in this repository's git config
+  (`http.proxy`). `git` uses it by itself; `gh` reads only the proxy variables, so the scripts set them to it, over any
+  other value. With no proxy configured (and `origin` on GitHub) they stop before anything leaves the machine. For a
+  `gh` command of your own: `tools/murloc/gh.sh <arguments>` (proxy, token and account check). On GitHub Actions
+  there is no proxy.
 - **Remotes.** `origin` is the fork (`codeofthelich/ForeverCore`). The scripts add the sources they need the first
   time, read only (push URL `no_push`):
 
@@ -215,8 +224,10 @@ In the fork's **Actions** tab:
 | `... conflicts with disco-murloc in: ...` (import) | `/import-fix`, or drop the commit |
 | `commit <hash> not found` | Check the hash and the source. For TrinityCore only `master` is read |
 | `CHANGES.md is missing on this branch` | `disco-murloc` does not have the log yet: the row was skipped, add it by hand |
-| `gh is not logged in` / `Bad credentials` | `gh auth login`; on GitHub, renew the `MURLOC_TOKEN` secret |
-| `gh is logged in as '<someone>', not 'codeofthelich'` | `gh auth switch` (or `gh auth login`) to the `codeofthelich` account |
+| `no GitHub token` / `no working GitHub token` / `Bad credentials` | Put the `codeofthelich` token in `.git/murloc-token` (or renew it); on GitHub, the `MURLOC_TOKEN` secret |
+| `no local proxy` | This repository's git config has no `http.proxy`: set it again (nothing went to GitHub) |
+| `GitHub not reachable as codeofthelich` | The token is missing or expired, or the proxy is down |
+| `gh is logged in as '<someone>', not 'codeofthelich'` | The token is another account's: replace it with a `codeofthelich` token |
 | `The MURLOC_TOKEN secret is missing` (GitHub Actions) | Add the secret: the workflows never run as `github-actions[bot]` |
 | **New pull request** on GitHub offers `Karrz1/ForeverCore` | GitHub always does on a fork (it is too large to detach). Open `https://github.com/codeofthelich/ForeverCore/compare/disco-murloc...<branch>`, or pick the base repository by hand, or use `gh pr create --repo codeofthelich/ForeverCore --base disco-murloc` |
 | A script was interrupted | `git worktree prune` removes the leftover temporary worktree |
