@@ -332,10 +332,11 @@ void Player::UpdateArmor()
 
 float Player::GetHealthBonusFromStamina() const
 {
-    // Classic 1.60 (vanilla): the first 20 points of stamina give 1 health each, every further point 10
+    // Classic 1.60 (vanilla): the first 20 points of stamina give 1 health each, every further point 10; 15 since Blizzard's hotfix of
+    // 1 December 2026 ("Stamina now provides 15 health per point (was 10 health per point) of Stamina above 20 points of Stamina")
     float stamina = GetStat(STAT_STAMINA);
     float baseStamina = std::min(20.0f, stamina);
-    return baseStamina + std::max(0.0f, stamina - baseStamina) * 10.0f;
+    return baseStamina + std::max(0.0f, stamina - baseStamina) * 15.0f;
 }
 
 Stats Player::GetPrimaryStat() const

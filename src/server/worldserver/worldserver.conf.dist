@@ -5308,6 +5308,17 @@ Classic.CreatureHealth.RaiseFromLevel = 20
 Classic.CreatureHealth.RaiseAt60Pct = 20
 Classic.CreatureHealth.Raids = 0
 
+#    Classic.EnemyDamage.OutdoorPct
+#    Classic.EnemyDamage.HighDungeonPct
+#        Description: Blizzard's hotfix of 1 December 2026, which goes along with 15 health per point of stamina: enemies in the
+#                     open world do OutdoorPct percent more damage to players and their pets, and enemies in the level 50+
+#                     dungeons (Blackrock Spire, Blackrock Depths, Scholomance, Stratholme, Dire Maul, Blackmaw Hold, Shaper's
+#                     Terrace) HighDungeonPct percent more. Raids and lower dungeons are unchanged. 0 = off.
+#        Default:     20 / 10
+
+Classic.EnemyDamage.OutdoorPct = 20
+Classic.EnemyDamage.HighDungeonPct = 10
+
 #    Forever.VanillaAoE
 #        Description: Puts the two AoE spells WoW Forever reworked back to vanilla 1.12.
 #                     Consecration: every enemy in it takes the vanilla damage each second (rank 1: 64 over 8 sec, rank 5:

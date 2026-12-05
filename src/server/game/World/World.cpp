@@ -947,6 +947,8 @@ void World::LoadConfigSettings(bool reload)
         { .Name = "Classic.Respawn.Level31to60Pct"sv, .DefaultValue = 100, .Index = CONFIG_CLASSIC_RESPAWN_LEVEL_31_60_PCT, .Min = 10, .Max = 1000 },
         { .Name = "Classic.CreatureHealth.RaiseFromLevel"sv, .DefaultValue = 20, .Index = CONFIG_CLASSIC_CREATURE_HEALTH_RAISE_FROM_LEVEL, .Min = 1, .Max = 59 },
         { .Name = "Classic.CreatureHealth.RaiseAt60Pct"sv, .DefaultValue = 20, .Index = CONFIG_CLASSIC_CREATURE_HEALTH_RAISE_AT_60_PCT, .Max = 200 },
+        { .Name = "Classic.EnemyDamage.OutdoorPct"sv, .DefaultValue = 20, .Index = CONFIG_CLASSIC_ENEMY_DAMAGE_OUTDOOR_PCT, .Max = 200 },
+        { .Name = "Classic.EnemyDamage.HighDungeonPct"sv, .DefaultValue = 10, .Index = CONFIG_CLASSIC_ENEMY_DAMAGE_HIGH_DUNGEON_PCT, .Max = 200 },
         { .Name = "Forever.DayCycle.Speed"sv, .DefaultValue = 1, .Index = CONFIG_FOREVER_DAY_CYCLE_SPEED, .Min = DayCycle::MinSpeed, .Max = DayCycle::MaxSpeed, .Reloadable = false },
     } };
 

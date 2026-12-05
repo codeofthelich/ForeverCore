@@ -2441,7 +2441,11 @@ class classic_spell_undead_touch_of_the_grave : public AuraScript
     bool CheckProc(AuraEffect const* /*aurEff*/, ProcEventInfo& eventInfo)
     {
         Unit* target = eventInfo.GetActionTarget();
-        return target && target != GetTarget() && target->IsAlive() && GetTarget()->IsValidAttackTarget(target);
+        if (!target || target == GetTarget() || !target->IsAlive() || !GetTarget()->IsValidAttackTarget(target))
+            return false;
+
+        // Blizzard, hotfix of 1 December 2026: no longer activates on targets affected by breakable crowd control or roots (Frost Nova)
+        return !target->HasRootAura() && !target->HasBreakableByDamageCrowdControlAura();
     }
 
     void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)

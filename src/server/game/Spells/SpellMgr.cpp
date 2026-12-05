@@ -4350,6 +4350,19 @@ void SpellMgr::LoadSpellInfoCorrections()
         });
     });
 
+    // Classic 1.60 Eskhandar's Rake (proc of Eskhandar's claws): "causes them to bleed", but the client gives it the snare mechanic
+    // alone, so its bleed was reduced by armor. Bleeds of item effects ignore armor (Blizzard, hotfix of 1 December 2026)
+    ApplySpellFix({ 22639 }, [](SpellInfo* spellInfo)
+    {
+        spellInfo->AttributesCu |= SPELL_ATTR0_CU_IGNORE_ARMOR;
+    });
+
+    // Classic 1.60 Demoralizing Roar (every rank): taps its targets to the druid when cast (Blizzard, hotfix of 1 December 2026)
+    ApplySpellFix({ 99, 1735, 9490, 9747, 9898 }, [](SpellInfo* spellInfo)
+    {
+        spellInfo->AttributesEx6 |= SPELL_ATTR6_TAPS_IMMEDIATELY;
+    });
+
     // Classic 1.60 Hunter's Mark (every rank and the Forever copy 1213268): one per hunter, marking a new target takes it off the old
     // one (vanilla: VMaNGOS IsSingleTargetSpell, hunter family flag 0x400). The client data has no single target attribute for it,
     // so a hunter could mark every mob in a pull (Discord RU, 2026-11-23).
