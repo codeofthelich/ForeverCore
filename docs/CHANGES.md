@@ -52,6 +52,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-05 | `import/everlake-hotfixes-dec-1` | import | everlake | `7d3546ebd8` | Blizzard's hotfixes of 1 December 2026: 15 health per stamina, enemy damage outdoors and in level 50+ dungeons, the 71139 client data (bandages, food, potions, drinks), class and dungeon fixes |
 | 2026-12-04 | `feat/test-bots` | feat | own | — | Test bots, proof of concept: module `src/modules/MurlocBots/` (off unless built with `-DBUILD_MURLOC_BOTS=1`) to try dungeons and raids alone: `.mbot create` and `.mbot raid` make, on a separate bot account (`MurlocBots.Account`) and with spells and gear for the chosen level, a group of tank, healer and damage bots that follow, come along on teleports, take a raid formation, hold aggro, heal and attack with simple class spells; nothing in Karrz's files |
 | 2026-12-04 | `chore/open-pr-log-conflicts` | chore | own | — | `tools/murloc/open-pr.sh` merges `disco-murloc` into a branch whose only conflict is the log rows in `docs/CHANGES.md` (another pull request merged first), keeping both; any other conflict stops it |
 | 2026-12-04 | `feat/darkspear-islands` | feat | own | `32bd1b73f1` | Experimental Darkspear Islands battleground (map 2997), with scoring and starting locations pending official match verification |
