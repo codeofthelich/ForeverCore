@@ -174,10 +174,10 @@ enum ClassicCityOfDalaranSpells : uint32
 
 constexpr uint32 EVENT_COD_RITUAL_BURN = 105218;    // Ritual burn (1303304) effect 0, Send Event
 
-// The gossip menus of the mages (SQL 2026_12_04_01): an npc without one in the DB is not offered to talk to at all
-// (Player::CanSeeGossipOn takes the gossip flag away from the player's view).
-constexpr uint32 CodGossipMenuBarrier = 91959000;
-constexpr uint32 CodGossipMenuModera = 91959001;
+// The mages' gossip menus are in the DB: an npc without one is not offered to talk to at all (Player::CanSeeGossipOn takes the
+// gossip flag away from the player's view). The barrier mages have ours (91959000), Modera too (91959001; SQL 2026_12_06_00):
+// the live menus Karrz adds for Modera and Emeline (41230, 41277) are rejected at load on our server, their greetings being live
+// texts our data lacks. The scripts show option 0 of whatever menu the npc has, so the live menus can come back by data alone.
 
 // INFERRED landing spots (no sniff): on the navmesh
 constexpr Position CodTunnelArrival = { 367.0f, 507.0f, 43.9f, 4.36f };      // safe loc 1104132, for ghosts at the grate
@@ -1200,7 +1200,7 @@ struct classic_npc_cod_barrier_guard : public ScriptedAI
             return false;
         ClearGossipMenuFor(player);
         if (!instance->GetData(CCOD_DATA_FEL_BARRIER))
-            AddGossipItemFor(player, CodGossipMenuBarrier, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
+            AddGossipItemFor(player, player->GetGossipMenuForSource(me), 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
         SendGossipMenuFor(player, player->GetGossipTextId(me), me->GetGUID());
         return true;
     }
@@ -1242,7 +1242,7 @@ struct classic_npc_cod_modera : public ScriptedAI
         ClearGossipMenuFor(player);
         if (player->IsGameMaster() || (instance->GetBossState(CCOD_ENC_MANA_DEVOURER) == DONE
             && instance->GetBossState(CCOD_ENC_FEL_ANCIENT) == DONE))
-            AddGossipItemFor(player, CodGossipMenuModera, 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
+            AddGossipItemFor(player, player->GetGossipMenuForSource(me), 0, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
         else
             CodSay(player, "Modera cannot open the way until Mana Devourer and Fel Ancient are defeated.",
                 "Модера не может открыть путь, пока не побеждены Пожиратель маны и Древень Скверны.");

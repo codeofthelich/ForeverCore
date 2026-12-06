@@ -52,6 +52,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-06 | `fix/dalaran-live-gossip` | fix | own | — | City of Dalaran after Karrz 0.1.41: Archmage Modera and Emeline Fizzlefry could not be talked to (the live menus 41230 and 41277 are rejected at load: their greetings are live texts our data lacks), they keep our menus; the scripts show the option of the menu the NPC has; the options in every client language |
 | 2026-12-06 | `sync/forever` | sync | karrz1 0.1.41 | `0b3aaea353` | Karrz 0.1.41 (2 commits) |
 | 2026-12-04 | `feat/test-bots` | feat | own | — | Test bots, proof of concept: module `src/modules/MurlocBots/` (off unless built with `-DBUILD_MURLOC_BOTS=1`) to try dungeons and raids alone: `.mbot create` and `.mbot raid` make, on a separate bot account (`MurlocBots.Account`) and with spells and gear for the chosen level, a group of tank, healer and damage bots that follow, come along on teleports, take a raid formation, hold aggro, heal and attack with simple class spells; nothing in Karrz's files |
 | 2026-12-04 | `chore/open-pr-log-conflicts` | chore | own | — | `tools/murloc/open-pr.sh` merges `disco-murloc` into a branch whose only conflict is the log rows in `docs/CHANGES.md` (another pull request merged first), keeping both; any other conflict stops it |

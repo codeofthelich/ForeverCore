@@ -253,6 +253,11 @@ Start a file with `tools/murloc/new-sql.sh <db> <topic>` (or `/new-sql`).
   and every custom file named after it, ours included. Delete what you insert; no `REPLACE INTO`, no database names
   (Karrz's rules, in `CONTRIBUTING.md`).
 - Never edit an SQL file that has already been merged: add a new file.
+- **Check what the worldserver rejects.** At startup it drops rows whose references it cannot resolve and logs them only in
+  `DBErrors.log` (in its `LogsDir`), not in the console. An NPC on a dropped gossip menu loses its speech bubble: no window,
+  no script call. Live menus are dropped when their greeting is a BroadcastText our data lacks
+  (`gossip_menu: ID 41230 is using non-existing TextID 10041230`). Before pointing an NPC at a menu, and before debugging code
+  when something does not respond in game, grep `DBErrors.log` for the ids involved.
 
 ## Never
 
