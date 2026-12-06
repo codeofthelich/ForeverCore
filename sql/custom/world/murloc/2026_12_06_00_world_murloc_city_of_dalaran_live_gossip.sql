@@ -1,48 +1,35 @@
--- City of Dalaran (map 2959): Archmage Modera and Emeline Fizzlefry use their live gossip menus again, and the barrier
--- options are translated into every client language. Karrz's 2026_11_30_41_world_forever_live_gossip_menus_1129.sql gives
--- the two of them the menus live sends (Modera 41230, "Open the portal to the upper level"; Emeline 41277, "Take down the
--- barrier"), but our 2026_12_04_01 runs after it and put our own menus back. The scripts (classic_npc_cod_modera,
--- classic_npc_cod_barrier_guard) now show the option of whatever menu the NPC has, so the live menus work with them. The
--- three other barrier mages keep our menu 91959000 (no live capture of them).
--- Source: Karrz's live captures of 29 November 2026 (client 1.60.1.71139, ruRU), in the file above: the Russian texts of
--- 41230 and 41277 are live's and stay as Karrz has them. Every other language is a translation (INFERRED), as Karrz's English
--- is; Ancient as the game names it in each language (Urtum, Ancien, Anciano, Antico, Anciã, 고대정령, 古树 / 古樹).
+-- City of Dalaran (map 2959): Archmage Modera and Emeline Fizzlefry keep our gossip menus, and the options of the barrier mages
+-- and Modera are translated into every client language.
+-- Karrz's 2026_11_30_41_world_forever_live_gossip_menus_1129.sql gives the two of them the menus live sends (Modera 41230, Emeline
+-- 41277), but our server cannot load those menus: their greetings are live BroadcastText ids (303369, 303535) our server's data
+-- does not have, so the npc_text rows (10041230, 10041277) are rejected, then the menus ("gossip_menu: ID 41230 is using
+-- non-existing TextID 10041230" in DBErrors.log), and an NPC without a menu loses its speech bubble: nobody could talk to Modera
+-- or Emeline. A database where Karrz's file ran after ours had Emeline on 41277 already. Our menus come back here (Modera 91959001,
+-- the four barrier mages 91959000); the scripts show option 0 of whatever menu the NPC has, so the live menus can come back by
+-- data alone once the server knows their texts.
+-- Source: the DBErrors.log lines above (dev server, 6 December 2026). Option texts are ours (INFERRED), the French and Russian ones
+-- as in 2026_12_04_01; the other languages are translations (INFERRED).
 -- Safe to run again.
 
-DELETE FROM `creature_template_gossip` WHERE `CreatureID` IN (246736,246748);
+DELETE FROM `creature_template_gossip` WHERE `CreatureID` IN (246694,246704,246708,246736,246748);
 INSERT INTO `creature_template_gossip` (`CreatureID`,`MenuID`,`VerifiedBuild`) VALUES
-(246736,41277,71139),
-(246748,41230,71139);
+(246694,91959000,0),
+(246704,91959000,0),
+(246708,91959000,0),
+(246736,91959000,0),
+(246748,91959001,0);
 
--- our menu for Modera is no longer used
-DELETE FROM `gossip_menu` WHERE `MenuID` = 91959001;
-DELETE FROM `gossip_menu_option` WHERE `MenuID` = 91959001;
-DELETE FROM `gossip_menu_option_locale` WHERE `MenuID` = 91959001;
+DELETE FROM `gossip_menu` WHERE `MenuID` IN (91959000,91959001);
+INSERT INTO `gossip_menu` (`MenuID`,`TextID`,`VerifiedBuild`) VALUES
+(91959000,16777215,0),
+(91959001,16777215,0);
 
--- the live options in the other languages (ruRU is live's, in Karrz's file)
-DELETE FROM `gossip_menu_option_locale` WHERE `MenuID` IN (41230,41277) AND `Locale` <> 'ruRU';
-INSERT INTO `gossip_menu_option_locale` (`MenuID`,`OptionID`,`Locale`,`OptionText`) VALUES
-(41230,0,'deDE','Ja. Öffnet das Portal zur oberen Ebene.'),
-(41230,0,'esES','Sí. Abre el portal al nivel superior.'),
-(41230,0,'esMX','Sí. Abre el portal al nivel superior.'),
-(41230,0,'frFR','Oui. Ouvrez le portail vers le niveau supérieur.'),
-(41230,0,'itIT','Sì. Apri il portale per il livello superiore.'),
-(41230,0,'koKR','네. 위층으로 가는 차원문을 열어 주세요.'),
-(41230,0,'ptBR','Sim. Abra o portal para o nível superior.'),
-(41230,0,'zhCN','是的。打开通往上层的传送门。'),
-(41230,0,'zhTW','是的。打開通往上層的傳送門。'),
-(41277,0,'deDE','Ich fürchte, wir sind gekommen, um uns um das Urtum zu kümmern. Senkt die Barriere.'),
-(41277,0,'esES','Me temo que hemos venido a ocuparnos del Anciano. Retira la barrera.'),
-(41277,0,'esMX','Me temo que venimos a encargarnos del Anciano. Retira la barrera.'),
-(41277,0,'frFR','Je crains que nous ne soyons venus nous occuper de l''Ancien. Abaissez la barrière.'),
-(41277,0,'itIT','Temo che siamo venuti a occuparci dell''Antico. Abbassa la barriera.'),
-(41277,0,'koKR','유감이지만 우리는 고대정령을 처리하러 왔습니다. 방벽을 걷어 주세요.'),
-(41277,0,'ptBR','Receio que viemos dar um jeito na Anciã. Remova a barreira.'),
-(41277,0,'zhCN','恐怕我们是来对付古树的。撤下屏障吧。'),
-(41277,0,'zhTW','恐怕我們是來對付古樹的。撤下屏障吧。');
+DELETE FROM `gossip_menu_option` WHERE `MenuID` IN (91959000,91959001);
+INSERT INTO `gossip_menu_option` (`MenuID`,`GossipOptionID`,`OptionID`,`OptionNpc`,`OptionText`,`Language`,`VerifiedBuild`) VALUES
+(91959000,91959000,0,0,'Lower the barrier.',0,0),
+(91959001,91959001,0,0,'Open the way to the Violet Chamber.',0,0);
 
--- our option for the three other mages, in every language (it had frFR and ruRU only)
-DELETE FROM `gossip_menu_option_locale` WHERE `MenuID` = 91959000;
+DELETE FROM `gossip_menu_option_locale` WHERE `MenuID` IN (91959000,91959001);
 INSERT INTO `gossip_menu_option_locale` (`MenuID`,`OptionID`,`Locale`,`OptionText`) VALUES
 (91959000,0,'deDE','Senkt die Barriere.'),
 (91959000,0,'esES','Bajad la barrera.'),
@@ -53,4 +40,14 @@ INSERT INTO `gossip_menu_option_locale` (`MenuID`,`OptionID`,`Locale`,`OptionTex
 (91959000,0,'ptBR','Abaixem a barreira.'),
 (91959000,0,'ruRU','Опустите барьер.'),
 (91959000,0,'zhCN','降下屏障。'),
-(91959000,0,'zhTW','降下屏障。');
+(91959000,0,'zhTW','降下屏障。'),
+(91959001,0,'deDE','Öffnet den Weg zur Violetten Kammer.'),
+(91959001,0,'esES','Abrid el camino a la Cámara Violeta.'),
+(91959001,0,'esMX','Abran el camino a la Cámara Violeta.'),
+(91959001,0,'frFR','Ouvrez la voie vers la chambre Pourpre.'),
+(91959001,0,'itIT','Aprite la via verso la Camera Viola.'),
+(91959001,0,'koKR','보랏빛 방으로 가는 길을 열어 주세요.'),
+(91959001,0,'ptBR','Abram o caminho para a Câmara Violeta.'),
+(91959001,0,'ruRU','Откройте путь в Аметистовые покои.'),
+(91959001,0,'zhCN','打开通往紫罗兰密室的道路。'),
+(91959001,0,'zhTW','打開通往紫羅蘭密室的道路。');

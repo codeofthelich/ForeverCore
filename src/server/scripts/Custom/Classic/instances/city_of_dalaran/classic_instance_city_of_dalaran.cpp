@@ -175,8 +175,9 @@ enum ClassicCityOfDalaranSpells : uint32
 constexpr uint32 EVENT_COD_RITUAL_BURN = 105218;    // Ritual burn (1303304) effect 0, Send Event
 
 // The mages' gossip menus are in the DB: an npc without one is not offered to talk to at all (Player::CanSeeGossipOn takes the
-// gossip flag away from the player's view). Modera and Emeline Fizzlefry have their live menus (41230, 41277), the three other
-// barrier mages ours (91959000; SQL 2026_12_04_01 and 2026_12_06_00). The scripts show option 0 of whatever menu the npc has.
+// gossip flag away from the player's view). The barrier mages have ours (91959000), Modera too (91959001; SQL 2026_12_06_00):
+// the live menus Karrz adds for Modera and Emeline (41230, 41277) are rejected at load on our server, their greetings being live
+// texts our data lacks. The scripts show option 0 of whatever menu the npc has, so the live menus can come back by data alone.
 
 // INFERRED landing spots (no sniff): on the navmesh
 constexpr Position CodTunnelArrival = { 367.0f, 507.0f, 43.9f, 4.36f };      // safe loc 1104132, for ghosts at the grate
