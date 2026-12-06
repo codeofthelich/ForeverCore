@@ -476,12 +476,15 @@ void WorldSession::HandleQuestConfirmAccept(WorldPackets::Quest::QuestConfirmAcc
     if (_player->GetSharedQuestID() != uint32(packet.QuestID))
         return;
 
+    // Read the sharer before clearing: ClearQuestSharingInfo() empties it, and a shared escort quest could then never be joined
+    // from the confirm popup (TortoiseBots' forever-agent notes, 2026-12-01).
+    ObjectGuid const sharerGuid = _player->GetPlayerSharingQuest();
     _player->ClearQuestSharingInfo();
     Quest const* quest = sObjectMgr->GetQuestTemplate(packet.QuestID);
     if (!quest)
         return;
 
-    Player* originalPlayer = ObjectAccessor::FindPlayer(_player->GetPlayerSharingQuest());
+    Player* originalPlayer = ObjectAccessor::FindPlayer(sharerGuid);
     if (!originalPlayer)
         return;
 
