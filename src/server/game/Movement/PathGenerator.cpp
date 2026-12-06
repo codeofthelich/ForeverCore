@@ -1868,7 +1868,7 @@ float PathGenerator::Dist3DSqr(G3D::Vector3 const& p1, G3D::Vector3 const& p2) c
 float PathGenerator::GetPathLength() const
 {
     float length = 0.0f;
-    for (std::size_t i = 0; i < _pathPoints.size() - 1; ++i)
+    for (std::size_t i = 0; i + 1 < _pathPoints.size(); ++i)    // no points (the path was never built): no length
         length += (_pathPoints[i + 1] - _pathPoints[i]).length();
 
     return length;
