@@ -52,6 +52,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-09 | `feat/client-71346` | feat | own | — | Accept the WoW Forever client 1.60.1.71346: its `build_info` row in `sql/custom/auth/murloc/` (same row as Everlake `7f3155ec1a`, written here, not imported); 70790 message numbering, unverified for 71346 |
 | 2026-12-06 | `fix/dalaran-live-gossip` | fix | own | — | City of Dalaran after Karrz 0.1.41: Archmage Modera and Emeline Fizzlefry could not be talked to (the live menus 41230 and 41277 are rejected at load: their greetings are live texts our data lacks), they keep our menus; the scripts show the option of the menu the NPC has; the options in every client language |
 | 2026-12-06 | `sync/forever` | sync | karrz1 0.1.41 | `0b3aaea353` | Karrz 0.1.41 (2 commits) |
 | 2026-12-04 | `feat/test-bots` | feat | own | — | Test bots, proof of concept: module `src/modules/MurlocBots/` (off unless built with `-DBUILD_MURLOC_BOTS=1`) to try dungeons and raids alone: `.mbot create` and `.mbot raid` make, on a separate bot account (`MurlocBots.Account`) and with spells and gear for the chosen level, a group of tank, healer and damage bots that follow, come along on teleports, take a raid formation, hold aggro, heal and attack with simple class spells; nothing in Karrz's files |
