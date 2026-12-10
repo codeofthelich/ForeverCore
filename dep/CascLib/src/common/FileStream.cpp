@@ -130,6 +130,10 @@ static bool BaseFile_Open(TFileStream * pStream, LPCTSTR szFileName, DWORD dwStr
         // Open the file
         pStream->Base.File.hFile = INVALID_HANDLE_VALUE;
         handle = open(szFileName, oflag | O_LARGEFILE);
+        // A client on a read-only mount (the extractors in Docker) refuses O_RDWR: CascLib then took .build.info for a
+        // missing file (FILE_NOT_FOUND). The extractors only read, so fall back to O_RDONLY.
+        if(handle == -1 && oflag == O_RDWR && (errno == EROFS || errno == EACCES))
+            handle = open(szFileName, O_RDONLY | O_LARGEFILE);
         if(handle == -1)
         {
             SetCascError(errno);
