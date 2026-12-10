@@ -34,6 +34,13 @@ reveal. The SQL in `sql/custom/world/murloc/` names these scripts; if a merge dr
   `RegisterCreatureAI(classic_npc_cod_barrier_guard)`, `RegisterCreatureAI(classic_npc_cod_modera)` and
   `CCOD_DATA_SHADE_REVEALED`.
 
+### Pets while their owner travels
+A warlock demon or hunter pet is put away for a flight path and comes back on landing; next to its owner, it rides an elevator.
+- Check: `Player::StartTaxiMovement` in `src/server/game/Entities/Player/Player.cpp` still calls `ParkPetForTravel()`,
+  and the `m_petResummonDelay` block in `Player::Update` still calls `ParkPetForTravel()` when `IsInFlight()`.
+- Check: the elevator class `GameObjectType::Transport` in `src/server/game/Entities/GameObject/GameObject.cpp` still
+  calls `BoardOwnersCompanions` from `AddPassenger` and `LeaveWithOwner` from `RemovePassenger`.
+
 ### Murloc script loader
 Our scripts under `src/server/scripts/Custom/Murloc/` register through their own loader.
 - Check: `src/server/scripts/Custom/custom_script_loader.cpp` declares `AddMurlocScripts()` and calls it from
@@ -52,6 +59,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-10 | `fix/pet-travel` | fix | own | — | Pets while their owner travels: on a flight path the warlock demon or hunter pet is put away at take-off and comes back on landing (also when logging in during a flight), instead of running after the flight; on an elevator (Thunder Bluff's Mesa Elevators) a pet next to its owner rides it, as Karrz's pets do on ships, instead of walking up through the air |
 | 2026-12-09 | `feat/client-71346` | feat | own | — | Accept the WoW Forever client 1.60.1.71346: its `build_info` row in `sql/custom/auth/murloc/` (same row as Everlake `7f3155ec1a`, written here, not imported); 70790 message numbering, unverified for 71346 |
 | 2026-12-06 | `fix/dalaran-live-gossip` | fix | own | — | City of Dalaran after Karrz 0.1.41: Archmage Modera and Emeline Fizzlefry could not be talked to (the live menus 41230 and 41277 are rejected at load: their greetings are live texts our data lacks), they keep our menus; the scripts show the option of the menu the NPC has; the options in every client language |
 | 2026-12-06 | `sync/forever` | sync | karrz1 0.1.41 | `0b3aaea353` | Karrz 0.1.41 (2 commits) |
