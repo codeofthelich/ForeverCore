@@ -707,7 +707,11 @@ static bool buildPolyDetail(rcContext* ctx, const float* in, const int nin,
 				pos[0] = vj[0] + dx*u;
 				pos[1] = vj[1] + dy*u;
 				pos[2] = vj[2] + dz*u;
-				pos[1] = getHeight(pos[0],pos[1],pos[2], cs, ics, chf.ch, heightSearchRadius, hp)*chf.ch;
+				// ForeverCore: no height within the search radius keeps the edge's own height. Unset (0xffff) times the cell
+				// height put detail vertices about 17476 yd above their tile, and units pathing over them were sent into the sky.
+				const unsigned short h = getHeight(pos[0],pos[1],pos[2], cs, ics, chf.ch, heightSearchRadius, hp);
+				if (h != RC_UNSET_HEIGHT)
+					pos[1] = h*chf.ch;
 			}
 			// Simplify samples.
 			int idx[MAX_VERTS_PER_EDGE] = {0,nn};
@@ -814,8 +818,11 @@ static bool buildPolyDetail(rcContext* ctx, const float* in, const int nin,
 				pt[2] = z*sampleDist;
 				// Make sure the samples are not too close to the edges.
 				if (distToPoly(nin,in,pt) > -sampleDist/2) continue;
+				// ForeverCore: a sample with no height within the search radius is left out (see the edge samples above).
+				const unsigned short h = getHeight(pt[0], pt[1], pt[2], cs, ics, chf.ch, heightSearchRadius, hp);
+				if (h == RC_UNSET_HEIGHT) continue;
 				samples.push(x);
-				samples.push(getHeight(pt[0], pt[1], pt[2], cs, ics, chf.ch, heightSearchRadius, hp));
+				samples.push(h);
 				samples.push(z);
 				samples.push(0); // Not added
 			}
