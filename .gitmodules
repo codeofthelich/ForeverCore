@@ -1,4 +1,0 @@
-[submodule "src/modules/TortoiseBotsForever"]
-	path = src/modules/TortoiseBots
-	url = https://github.com/codeofthelich/TortoiseBotsForever
-	branch = disco-murloc
