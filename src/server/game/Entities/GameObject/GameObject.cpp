@@ -460,6 +460,9 @@ public:
             passenger->m_movementInfo.transport.guid = GetTransportGUID();
             passenger->m_movementInfo.transport.pos = offset;
             TC_LOG_DEBUG("entities.transport", "Object {} boarded transport {}.", passenger->GetName(), _owner.GetName());
+
+            if (Player* plr = passenger->ToPlayer())
+                BoardOwnersCompanions(plr);
         }
     }
 
@@ -472,10 +475,43 @@ public:
             TC_LOG_DEBUG("entities.transport", "Object {} removed from transport {}.", passenger->GetName(), _owner.GetName());
 
             if (Player* plr = passenger->ToPlayer())
+            {
                 plr->SetFallInformation(0, plr->GetPositionZ());
+                LeaveWithOwner(plr);
+            }
         }
 
         return this;
+    }
+
+    // An owner's pet, guardians and minions next to it ride the elevator with it (Thunder Bluff's Mesa Elevators), as Karrz's
+    // Transport::BoardOwnersCompanions does for ships. Only the player was a passenger, so the pet kept following its owner's
+    // position in the world's frame and walked up through the air beside the lift (player report, 10 Dec). The reach is shorter
+    // than on a ship's pier: only a companion on the same floor next to its owner, so one left elsewhere is not lifted.
+    void BoardOwnersCompanions(Player* owner)
+    {
+        static constexpr float BoardingReach = 10.0f;
+        static constexpr float BoardingHeight = 3.0f;
+
+        for (Unit* controlled : owner->m_Controlled)
+        {
+            Creature* companion = controlled->ToCreature();
+            if (!companion || !companion->IsInWorld() || companion->GetMap() != _owner.GetMap() || companion->GetTransport()
+                || companion->GetVehicle() || companion->IsTotem() || companion->IsCharmed() || companion->GetOwnerGUID() != owner->GetGUID()
+                || !companion->IsWithinDist2d(owner, BoardingReach) || std::fabs(companion->GetPositionZ() - owner->GetPositionZ()) > BoardingHeight)
+                continue;
+
+            AddPassenger(companion, GetPositionOffsetTo(companion->GetPosition()));
+        }
+    }
+
+    // The same companions step off with their owner.
+    void LeaveWithOwner(Player* owner)
+    {
+        for (Unit* controlled : owner->m_Controlled)
+            if (Creature* companion = controlled->ToCreature())
+                if (companion->GetTransport() == this && companion->GetOwnerGUID() == owner->GetGUID())
+                    RemovePassenger(companion);
     }
 
     Position GetPositionWithOffset(Position const& offset) const override
