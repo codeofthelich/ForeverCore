@@ -83,15 +83,18 @@ protocol, which Karrz maintains. From TrinityCore, take only targeted engine fix
 | `sync/forever` | `disco-murloc` | `disco-murloc` | `tools/murloc/sync-upstream.sh`, `/sync-upstream` |
 | `import/everlake-<topic>`, `import/karrz1-<topic>`, `import/trinitycore-<topic>` | `disco-murloc` | `disco-murloc` | `tools/murloc/import-commits.sh`, `/import-fix` |
 | `feat/<topic>`, `fix/<topic>`, `refactor/<topic>`, `chore/<topic>`, `docs/<topic>` | `disco-murloc` | `disco-murloc` | Our own changes |
-| `fix-<topic>` | `upstream/forever` | Karrz1/ForeverCore | **The maintainer only** |
+| `fix-to-upstream/<topic>` | `upstream/forever` | Karrz1/ForeverCore | **The maintainer only** |
 
-- **A fix proposed to Karrz is named `fix-<topic>`, with a hyphen, never `fix/<topic>`:** the slash prefixes are
-  branches into `disco-murloc`. When the maintainer asks for the Karrz version of one of our fixes, keep the same
-  `<topic>` (`fix/pet-travel` becomes `fix-pet-travel`), start it from `upstream/forever` in its own worktree (the
-  `disco-murloc` work stays untouched), and follow Karrz's conventions, not ours: his
-  [`CONTRIBUTING.md`](CONTRIBUTING.md) (one fix per pull request, source, how it was tested), his commit style, his
-  comments (`Classic 1.60:`), no row in `docs/CHANGES.md`, no **Protected changes**, nothing in our `murloc` folders
-  and no mention of our fork. The maintainer opens that pull request.
+- **A fix proposed to Karrz is named `fix-to-upstream/<topic>`,** never `fix/<topic>` (a branch into `disco-murloc`).
+  When the maintainer asks for the Karrz version of one of our fixes, keep the same `<topic>` (`fix/pet-travel` becomes
+  `fix-to-upstream/pet-travel`):
+  - create it in this repository, without tracking: `git switch --no-track -c fix-to-upstream/<topic> upstream/forever`.
+    A branch made from `upstream/forever` otherwise tracks Karrz's `forever`, and GitHub Desktop then offers to push to
+    `upstream`. It is pushed to `origin`, by the maintainer;
+  - follow Karrz's conventions, not ours: his [`CONTRIBUTING.md`](CONTRIBUTING.md) (one fix per pull request, source,
+    how it was tested), his commit style, his comments (`Classic 1.60:`), no row in `docs/CHANGES.md`, no
+    **Protected changes**, nothing in our `murloc` folders and no mention of our fork;
+  - the maintainer opens that pull request on Karrz's repository.
 - Pick the prefix that describes the change. Never put another repository's name (`everlake`, `karrz1`,
   `trinitycore`, `claude`, `codex`…) in our own branch names: source names belong to `import/` branches only.
 - `<topic>` is short kebab-case English: `feat/stack-size`.
