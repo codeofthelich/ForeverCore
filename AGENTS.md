@@ -85,6 +85,13 @@ protocol, which Karrz maintains. From TrinityCore, take only targeted engine fix
 | `feat/<topic>`, `fix/<topic>`, `refactor/<topic>`, `chore/<topic>`, `docs/<topic>` | `disco-murloc` | `disco-murloc` | Our own changes |
 | `fix-<topic>` | `upstream/forever` | Karrz1/ForeverCore | **The maintainer only** |
 
+- **A fix proposed to Karrz is named `fix-<topic>`, with a hyphen, never `fix/<topic>`:** the slash prefixes are
+  branches into `disco-murloc`. When the maintainer asks for the Karrz version of one of our fixes, keep the same
+  `<topic>` (`fix/pet-travel` becomes `fix-pet-travel`), start it from `upstream/forever` in its own worktree (the
+  `disco-murloc` work stays untouched), and follow Karrz's conventions, not ours: his
+  [`CONTRIBUTING.md`](CONTRIBUTING.md) (one fix per pull request, source, how it was tested), his commit style, his
+  comments (`Classic 1.60:`), no row in `docs/CHANGES.md`, no **Protected changes**, nothing in our `murloc` folders
+  and no mention of our fork. The maintainer opens that pull request.
 - Pick the prefix that describes the change. Never put another repository's name (`everlake`, `karrz1`,
   `trinitycore`, `claude`, `codex`…) in our own branch names: source names belong to `import/` branches only.
 - `<topic>` is short kebab-case English: `feat/stack-size`.
