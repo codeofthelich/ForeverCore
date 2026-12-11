@@ -200,6 +200,9 @@ this repository.
 - Karrz's versions come in through `tools/murloc/sync-upstream.sh` (daily on GitHub, or by hand) as a **merge**,
   never a rebase. A version is a commit on `forever` whose subject starts with its number (`0.1.41: …`). Commits Karrz
   merges after a version wait for the next version, unless the maintainer asks for an import.
+- To finish a sync pull request, the maintainer selects **Create a merge commit**. This preserves the original
+  `upstream/forever` commits in `disco-murloc`. After updating the local branch, verify that
+  `git merge-base --is-ancestor <synced-upstream-commit> disco-murloc` succeeds.
 - Commits from Everlake, Karrz commits wanted before their version, and TrinityCore fixes the maintainer picked come
   in through `tools/murloc/import-commits.sh <source> <commit>…`: cherry-pick with `-x`, one pull request. Never
   import a TrinityCore commit the maintainer has not chosen.

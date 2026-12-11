@@ -74,7 +74,11 @@ What it does, in order:
    - On conflicts, `sync/forever` points at Karrz's version commit, the title ends with "(conflicts)" and the
      description lists the files. Resolve them with `/sync-upstream`.
 
-After you merge the pull request: pull `disco-murloc`, build, restart the worldserver.
+Merge the pull request with **Create a merge commit** to preserve Karrz's original commits in
+`disco-murloc`. After pulling `disco-murloc`, verify the sync with
+`git merge-base --is-ancestor <synced-upstream-commit> disco-murloc`, then build and restart the worldserver.
+GitHub Desktop shows **Behind 0** when compared with the upstream commit included in that sync. Commits
+added to `upstream/forever` after that point count as behind.
 
 ## Import commits: `import-commits.sh`
 
