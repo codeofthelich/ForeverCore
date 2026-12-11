@@ -29,6 +29,7 @@ EndScriptData */
 #include "Creature.h"
 #include "DB2Stores.h"
 #include "Language.h"
+#include "Map.h"
 #include "MapManager.h"
 #include "ObjectMgr.h"
 #include "PhasingHandler.h"

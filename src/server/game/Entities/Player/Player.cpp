@@ -1322,7 +1322,8 @@ bool Player::TeleportTo(WorldLocation const& loc, TeleportToOptions options, Opt
 
 static Optional<Position> ResolveNearTeleportPosition(Map* map, TeleportLocation const& destination)
 {
-    if (!destination.TransportGuid)
+    // An empty guid is no transport: ObjectGuid::Empty in an engaged Optional must not look for a transport that does not exist.
+    if (!destination.TransportGuid || destination.TransportGuid->IsEmpty())
         return destination.Location;
 
     if (GameObject* object = map->GetGameObject(*destination.TransportGuid))
