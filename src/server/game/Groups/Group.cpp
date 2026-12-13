@@ -25,6 +25,7 @@
 #include "Formulas.h"
 #include "GameObject.h"
 #include "GameTime.h"
+#include "GroupFinderListings.h"
 #include "GroupMgr.h"
 #include "Item.h"
 #include "LFGMgr.h"
@@ -539,6 +540,7 @@ bool Group::AddMember(Player* player)
 
     SendUpdate();
     sScriptMgr->OnGroupAddMember(this, player->GetGUID());
+    GroupFinderListings::OnGroupChanged(this);       // a full group's Group Finder listing comes down (the client shows it delisted)
     RecentAllies::OnGroupJoin(this, player);         // Classic Social window, Allies tab
 
     player->SetGroupUpdateFlag(GROUP_UPDATE_FULL);
