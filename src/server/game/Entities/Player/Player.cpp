@@ -22753,9 +22753,17 @@ void Player::SaveToDB(LoginDatabaseTransaction loginTransaction, CharacterDataba
         _SaveStats(trans);
 
     // TODO: Move this out
-    GetSession()->GetCollectionMgr()->SaveToDB(loginTransaction);
-    GetSession()->GetBattlePetMgr()->SaveToDB(loginTransaction);
-    GetSession()->SavePlayerDataAccount(loginTransaction);
+    // Temporary fix, to remove once TortoiseBots fixes it in the module: its pool, hire and auction house bot accounts
+    // are created without a Battle.net account, so their sessions run with Battle.net account id 0. Saving their
+    // account-wide data under id 0 fails the auth foreign keys (errno 1452 on battlenet_item_appearances) and rolls
+    // back the whole login transaction. A session without a Battle.net account has nothing to save there; players
+    // always have one.
+    if (GetSession()->GetBattlenetAccountId())
+    {
+        GetSession()->GetCollectionMgr()->SaveToDB(loginTransaction);
+        GetSession()->GetBattlePetMgr()->SaveToDB(loginTransaction);
+        GetSession()->SavePlayerDataAccount(loginTransaction);
+    }
 
     Battlenet::RealmHandle currentRealmId = sRealmList->GetCurrentRealmId();
 

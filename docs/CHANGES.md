@@ -34,6 +34,14 @@ reveal. The SQL in `sql/custom/world/murloc/` names these scripts; if a merge dr
   `RegisterCreatureAI(classic_npc_cod_barrier_guard)`, `RegisterCreatureAI(classic_npc_cod_modera)` and
   `CCOD_DATA_SHADE_REVEALED`.
 
+### No account-wide save without a Battle.net account (temporary)
+A player whose game account has no Battle.net account (a bot's) skips the collection, battle pet and account player
+data saves, which would write rows under Battle.net account id 0 and fail the auth foreign keys. Temporary: TortoiseBots
+creates its bot accounts without a Battle.net account and has to fix it in the module; remove this guard then.
+- Check: `Player::SaveToDB` in `src/server/game/Entities/Player/Player.cpp` still wraps
+  `GetCollectionMgr()->SaveToDB`, `GetBattlePetMgr()->SaveToDB` and `SavePlayerDataAccount` in
+  `if (GetSession()->GetBattlenetAccountId())`.
+
 ### Murloc script loader
 Our scripts under `src/server/scripts/Custom/Murloc/` register through their own loader.
 - Check: `src/server/scripts/Custom/custom_script_loader.cpp` declares `AddMurlocScripts()` and calls it from
@@ -52,6 +60,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-14 | `disco-murloc` | fix | own | — | Temporary: `Player::SaveToDB` skips the account-wide saves (collections, battle pets, account player data) of a session without a Battle.net account; TortoiseBots bot sessions run with id 0 and failed the `battlenet_item_appearances` foreign key (errno 1452) on every save. To remove once TortoiseBots gives its bot accounts a Battle.net account |
 | 2026-12-10 | `disco-murloc` | docs | own | — | `AGENTS.md`: a fix proposed to Karrz is a `fix-to-upstream/<topic>` branch (was `fix-<topic>`), created from `upstream/forever` without tracking and in this repository (no separate worktree) |
 | 2026-12-10 | `docs/upstream-fix-branches` | docs | own | — | `AGENTS.md`: a fix proposed to Karrz is a `fix-<topic>` branch (hyphen) from `upstream/forever`, in its own worktree, with Karrz's conventions and none of ours |
 | 2026-12-09 | `feat/client-71346` | feat | own | — | Accept the WoW Forever client 1.60.1.71346: its `build_info` row in `sql/custom/auth/murloc/` (same row as Everlake `7f3155ec1a`, written here, not imported); 70790 message numbering, unverified for 71346 |
