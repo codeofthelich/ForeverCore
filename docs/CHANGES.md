@@ -73,6 +73,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-15 | `disco-murloc` | fix | everlake | `6af4c41eac` | Priest: Inner Focus 14751 restarts its 3 min cooldown when the buff is spent or expires instead of at cast (C++ in `src/server/scripts/Custom/Murloc/`, SQL in `sql/custom/world/murloc/`; source confidence medium-low, evidence pending) |
 | 2026-12-15 | `disco-murloc` | fix | everlake | `f81978b676` | Priest: Renewed Hope shortens Weakened Soul once per Penance cast (once per channel instead of per heal bolt; crit bonus stays per bolt) |
 | 2026-12-15 | `disco-murloc` | fix | everlake | `4edc23d582` | Items: Nature's Bounty 27784 restores energy instead of mana (Feralheart Raiment 4-piece; newer script and measured proc SQL kept) |
 | 2026-12-14 | `disco-murloc` | fix | own | — | Temporary: `Player::SaveToDB` skips the account-wide saves (collections, battle pets, account player data) of a session without a Battle.net account; TortoiseBots bot sessions run with id 0 and failed the `battlenet_item_appearances` foreign key (errno 1452) on every save. To remove once TortoiseBots gives its bot accounts a Battle.net account |

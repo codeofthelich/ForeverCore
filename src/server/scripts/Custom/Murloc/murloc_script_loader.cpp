@@ -16,8 +16,10 @@
  */
 
 void AddSC_battleground_darkspear_islands();
+void AddSC_classic_spell_pri_inner_focus();
 
 void AddMurlocScripts()
 {
     AddSC_battleground_darkspear_islands();
+    AddSC_classic_spell_pri_inner_focus();
 }
