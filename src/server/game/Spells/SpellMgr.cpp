@@ -4457,6 +4457,16 @@ void SpellMgr::LoadSpellInfoCorrections()
         spellInfo->MaxAffectedTargets = 1;
     });
 
+    // Nature's Bounty 27784 (Feralheart Raiment 4-piece, Wildheart Raiment): "Restores $o1 energy over $d", but its periodic energize names
+    // mana (misc 0), which live players report as the bonus restoring mana in Cat Form (forever-bugs #523). It restores energy.
+    ApplySpellFix({ 27784 }, [](SpellInfo* spellInfo)
+    {
+        ApplySpellEffectFix(spellInfo, EFFECT_0, [](SpellEffectInfo* spellEffectInfo)
+        {
+            spellEffectInfo->MiscValue = POWER_ENERGY;
+        });
+    });
+
     // specific code for cases with no trigger spell provided in field
     {
         // Brood Affliction: Bronze
