@@ -47,6 +47,19 @@ Our scripts under `src/server/scripts/Custom/Murloc/` register through their own
 - Check: `src/server/scripts/Custom/custom_script_loader.cpp` declares `AddMurlocScripts()` and calls it from
   `AddCustomScripts()`.
 
+### Renewed Hope once per Penance cast
+Penance's heal bolts are separate triggered heals; only the first bolt of each channel shortens Weakened Soul by 5 s
+(live behavior), otherwise a full Penance removed the 15 s debuff at once.
+- Check: `classic_spell_pri_renewed_hope` in
+  `src/server/scripts/Custom/Classic/world/talents/classic_talents_priest_paladin.cpp` still has `PenanceHealChannels`
+  and compares the channel's `GetCastId()` with `_lastPenanceCastId` before reducing `Weakened Soul`.
+
+### Nature's Bounty 27784 restores energy
+The Feralheart/Wildheart Nature's Bounty periodic energize (27784) restores energy instead of the mana its client row
+names (Feralheart 4-piece bonus).
+- Check: `SpellMgr::LoadSpellInfoCorrections` in `src/server/game/Spells/SpellMgr.cpp` still has `ApplySpellFix({ 27784 }`
+  setting `MiscValue = POWER_ENERGY`.
+
 ## Log
 
 Newest first. One line per pull request; the branch names it (GitHub's merge commit links the branch to its pull
@@ -60,6 +73,8 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-15 | `disco-murloc` | fix | everlake | `f81978b676` | Priest: Renewed Hope shortens Weakened Soul once per Penance cast (once per channel instead of per heal bolt; crit bonus stays per bolt) |
+| 2026-12-15 | `disco-murloc` | fix | everlake | `4edc23d582` | Items: Nature's Bounty 27784 restores energy instead of mana (Feralheart Raiment 4-piece; newer script and measured proc SQL kept) |
 | 2026-12-14 | `disco-murloc` | fix | own | — | Temporary: `Player::SaveToDB` skips the account-wide saves (collections, battle pets, account player data) of a session without a Battle.net account; TortoiseBots bot sessions run with id 0 and failed the `battlenet_item_appearances` foreign key (errno 1452) on every save. To remove once TortoiseBots gives its bot accounts a Battle.net account |
 | 2026-12-10 | `disco-murloc` | docs | own | — | `AGENTS.md`: a fix proposed to Karrz is a `fix-to-upstream/<topic>` branch (was `fix-<topic>`), created from `upstream/forever` without tracking and in this repository (no separate worktree) |
 | 2026-12-10 | `docs/upstream-fix-branches` | docs | own | — | `AGENTS.md`: a fix proposed to Karrz is a `fix-<topic>` branch (hyphen) from `upstream/forever`, in its own worktree, with Karrz's conventions and none of ours |
