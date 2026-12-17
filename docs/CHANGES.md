@@ -73,6 +73,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-17 | `sync/forever` | sync | karrz1 0.1.43 | `5442e0a9aa` | Karrz 0.1.43 (1 commit) |
 | 2026-12-16 | `disco-murloc` | fix | own | — | Accept WoW Forever client 1.60.1.71427: `auth.build_info` row in `sql/custom/auth/murloc/` |
 | 2026-12-15 | `disco-murloc` | fix | everlake | `6af4c41eac` | Priest: Inner Focus 14751 restarts its 3 min cooldown when the buff is spent or expires instead of at cast (C++ in `src/server/scripts/Custom/Murloc/`, SQL in `sql/custom/world/murloc/`; source confidence medium-low, evidence pending) |
 | 2026-12-15 | `disco-murloc` | fix | everlake | `f81978b676` | Priest: Renewed Hope shortens Weakened Soul once per Penance cast (once per channel instead of per heal bolt; crit bonus stays per bolt) |
