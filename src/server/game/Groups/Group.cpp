@@ -27,10 +27,12 @@
 #include "GameTime.h"
 #include "GroupFinderListings.h"
 #include "GroupMgr.h"
+#include "InstanceLockMgr.h"
 #include "Item.h"
 #include "LFGMgr.h"
 #include "Log.h"
 #include <algorithm>
+#include <set>
 #include "Loot.h"
 #include "MapManager.h"
 #include "MiscPackets.h"
@@ -1405,6 +1407,20 @@ void Group::ResetInstances(InstanceResetMethod method, Player* notifyPlayer)
             default:
                 break;
         }
+    }
+
+    // Instance.KeepDungeonProgress: kept dungeons of the members that nobody has entered since the restart are not loaded, so the
+    // group does not own them yet; drop them as a reset would
+    if (method == InstanceResetMethod::Manual || method == InstanceResetMethod::OnChangeDifficulty)
+    {
+        std::set<uint32> resetMaps;
+        for (MemberSlot const& member : m_memberSlots)
+            for (uint32 mapId : sInstanceLockMgr.ForgetUnloadedDungeonProgress(member.guid))
+                resetMaps.insert(mapId);
+
+        if (notifyPlayer && method == InstanceResetMethod::Manual)
+            for (uint32 mapId : resetMaps)
+                notifyPlayer->SendResetInstanceSuccess(mapId);
     }
 }
 
