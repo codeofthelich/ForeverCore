@@ -60,6 +60,12 @@ names (Feralheart 4-piece bonus).
 - Check: `SpellMgr::LoadSpellInfoCorrections` in `src/server/game/Spells/SpellMgr.cpp` still has `ApplySpellFix({ 27784 }`
   setting `MiscValue = POWER_ENERGY`.
 
+### Next-melee cancel by the player
+An explicit player cancel (Esc) interrupts a queued on-next-swing melee spell (Heroic Strike, Cleave...) instead
+of letting it fire at the next swing; combat interruptions still never touch the melee container.
+- Check: `WorldSession::HandleCancelCastOpcode` in `src/server/game/Handlers/SpellHandler.cpp` still interrupts
+  `CURRENT_MELEE_SPELL` when its spell id matches the cancel packet (or the packet carries no spell id).
+
 ## Log
 
 Newest first. One line per pull request; the branch names it (GitHub's merge commit links the branch to its pull
@@ -73,6 +79,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-19 | `fix/next-melee-cancel` | fix | own | — | Spells: Esc cancels a queued on-next-swing melee spell (Heroic Strike, Cleave) instead of letting it fire at the next swing (`HandleCancelCastOpcode` now interrupts `CURRENT_MELEE_SPELL`; combat interruptions still never touch it) |
 | 2026-12-16 | `disco-murloc` | fix | own | — | Accept WoW Forever client 1.60.1.71427: `auth.build_info` row in `sql/custom/auth/murloc/` |
 | 2026-12-15 | `disco-murloc` | fix | everlake | `6af4c41eac` | Priest: Inner Focus 14751 restarts its 3 min cooldown when the buff is spent or expires instead of at cast (C++ in `src/server/scripts/Custom/Murloc/`, SQL in `sql/custom/world/murloc/`; source confidence medium-low, evidence pending) |
 | 2026-12-15 | `disco-murloc` | fix | everlake | `f81978b676` | Priest: Renewed Hope shortens Weakened Soul once per Penance cast (once per channel instead of per heal bolt; crit bonus stays per bolt) |

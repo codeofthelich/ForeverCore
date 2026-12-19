@@ -265,6 +265,22 @@ void WorldSession::HandleCancelCastOpcode(WorldPackets::Spells::CancelCast& pack
         _player->InterruptNonMeleeSpells(false, packet.SpellID, false);
         _player->CancelPendingCastRequest(); // canceling casts also cancels pending spell cast requests
     }
+
+    // A queued on-next-swing melee spell (Heroic Strike, Cleave...) lives in
+    // CURRENT_MELEE_SPELL, which IsNonMeleeSpellCast and InterruptNonMeleeSpells
+    // deliberately exclude (combat interrupts must never drop it). An explicit
+    // player cancel is the one path that must dequeue it: the client already
+    // cleared its cast visual, so report no error. The queue and its player
+    // cancel are classic-wide (vanilla onwards), not Forever 1.60 specific;
+    // only the attacker-state packet sequence around the swing is Forever's.
+    if (Spell* meleeSpell = _player->GetCurrentSpell(CURRENT_MELEE_SPELL))
+    {
+        if (!packet.SpellID || meleeSpell->GetSpellInfo()->Id == packet.SpellID)
+        {
+            _player->InterruptSpell(CURRENT_MELEE_SPELL, true, true, SPELL_FAILED_DONT_REPORT);
+            _player->CancelPendingCastRequest();
+        }
+    }
 }
 
 void WorldSession::HandleCancelAuraOpcode(WorldPackets::Spells::CancelAura& cancelAura)
