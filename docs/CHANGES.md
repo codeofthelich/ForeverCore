@@ -79,6 +79,7 @@ request).
 
 | Date | Branch | Kind | Source | Commits | Summary |
 |---|---|---|---|---|---|
+| 2026-12-19 | `fix/skyborne-shaman-quest-poi` | fix | own | — | Quests: Skyborne shaman Call of Earth and Call of Fire quests (92466 to 92468, 97243 to 97245, 97257) get quest POI rows in `sql/custom/world/murloc/`: objective areas around the spawns granting the objective items and the braziers, turn in blobs on the givers (97243 is a bring the item quest, turn in blob only), and 97245 now requires 97244 instead of 97243 in `quest_template_addon` so the two are no longer offered together; unverified against a sniff, no POI source in Everlake or in a sniff |
 | 2026-12-19 | `fix/next-melee-cancel` | fix | own | — | Spells: Esc cancels a queued on-next-swing melee spell (Heroic Strike, Cleave) instead of letting it fire at the next swing (`HandleCancelCastOpcode` now interrupts `CURRENT_MELEE_SPELL`; combat interruptions still never touch it) |
 | 2026-12-16 | `disco-murloc` | fix | own | — | Accept WoW Forever client 1.60.1.71427: `auth.build_info` row in `sql/custom/auth/murloc/` |
 | 2026-12-15 | `disco-murloc` | fix | everlake | `6af4c41eac` | Priest: Inner Focus 14751 restarts its 3 min cooldown when the buff is spent or expires instead of at cast (C++ in `src/server/scripts/Custom/Murloc/`, SQL in `sql/custom/world/murloc/`; source confidence medium-low, evidence pending) |
